@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Tripmeter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tripmeter">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:dark;--geel:#ffd800;--n:min(19vw,15vh)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff}
+body{font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:#333;font-weight:600;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#klok{text-align:center;font-size:min(14vw,12vh);line-height:1.12;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;padding:2px 16px}
+#pad{flex:1;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));touch-action:none;cursor:pointer}
+.rij{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:6px 4px 2px}
+.rij b{margin:auto}
+.duo{display:grid;grid-template-columns:5fr 6.5fr}
+.meer{position:absolute;right:max(6px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:46px;height:52px;font:normal 36px/1 system-ui;padding:0 0 4px}
+#r-tot.achter .meer{background:#000}
+#houd{position:absolute;left:0;bottom:0;height:10px;width:0;background:#ff3b4e;transition:width .1s linear}
+#keer{position:absolute;left:max(6px,env(safe-area-inset-left));top:8px;bottom:8px;width:clamp(50px,15.8vw,64px);padding:0;display:grid;place-content:center;text-align:center;font-size:clamp(13px,3.6vw,15px)}
+#keer i,#keer em{font-style:normal;display:block;line-height:1.1}#keer i{font-size:26px}
+#r-tot.achter #keer{background:#fff;color:#000}
+.kor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kor button{min-height:60px;font-size:20px;padding:0 6px;white-space:nowrap}
+#totpaneel>div{display:grid;gap:12px}
+#totpaneel h1,#totpaneel .stand{margin:0}
+.stand{font-size:min(22vw,24vh);line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#totpaneel button{width:100%;margin:0}
+#totnul{background:#c4122f;min-height:60px;font-size:20px}
+@media(orientation:landscape){#totpaneel{padding-block:12px}#totpaneel>div{max-width:780px;grid-template-columns:1fr 1fr;align-items:center}}
+#r-tot.achter{animation:knip 1s steps(1) infinite}
+@keyframes knip{0%{background:#d25500}50%{background:#000}}
+.rij span,#r-gem span{display:block;font-size:max(15px,min(4.2vw,4.5vh));font-weight:600;white-space:nowrap}
+.rij b,#r-gem b{display:block;font-size:var(--n);line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#r-int{background:var(--geel);color:#000;padding:0}
+#r-int b{font-size:calc(var(--n)*1.4)}
+@media(orientation:landscape),(max-height:620px){#r-int b{font-size:calc(var(--n)*1.3)}}
+#r-tot{background:#000}
+#r-snel{background:#383838}
+#r-gmd{background:#0b4f9e}
+.flits{animation:f .5s}
+@keyframes f{0%{filter:invert(1)}100%{filter:none}}
+#r-gem{background:#fff;color:#000;border:8px solid #fff;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:2px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}
+#r-gem.snel{border-color:#0a9d4b}#r-gem.traag{border-color:#e0142f}
+#r-gem.ver{background:#c4122f;color:#fff}#r-gem.ver.traag{border-color:#5c0010}
+.paar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;text-align:center}
+#r-gem #ver{font-size:calc(var(--n)*1.2)}
+.afw{text-align:center}
+.afw,.paar,#klok,#gstuk{touch-action:none;cursor:pointer}
+.paar strong{font-size:max(17px,min(5vw,5.2vh));line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.knop{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:8px}
+#r-gem #gdoel{line-height:1.15}#r-gem #gdoel span,#r-gem #gdoel b{font-size:inherit;line-height:inherit;letter-spacing:0}#r-gem #gdoel b{display:inline;font-weight:800}#gdoel small{font-size:12px;font-weight:500}
+@media(max-width:380px){#r-gem .knop button{font-size:15px;padding:0 4px}}
+@media(max-width:350px),(orientation:landscape) and (max-width:760px){#r-gem .knop button{font-size:13px;padding:0 3px}}
+.knop button{color:#fff;background:#000;padding:0 6px;white-space:nowrap}
+@media(orientation:landscape){
+#app{display:grid;grid-template:auto minmax(0,1fr) auto/1fr 1fr}
+#klok,footer{grid-column:1/-1}
+#r-gem{gap:12px}
+#r-gem #ver{font-size:min(11.5vw,27vh)}
+}
+@media(orientation:portrait) and (max-height:620px){:root{--n:min(19vw,10.4vh)}#r-gem{gap:3px}#r-gem #ver{font-size:var(--n)}#klok{font-size:min(14vw,9vh)}}
+footer button{padding:0 12px;white-space:nowrap}
+.tijd{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+footer{display:flex;align-items:center;gap:8px;padding:6px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));min-height:56px}
+#gps{flex:1;font-size:15px;line-height:1.25}
+#gps.fout{color:#ff8b8b;font-weight:600}
+/* Rechtop: snelheid en gemiddeld iets lager, zodat de balk en de blokken plaats hebben */
+@media(orientation:portrait){body:not(.bas) #pad{grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr)}body:not(.bas) .duo b{font-size:calc(var(--n)*.86)}body:not(.bas) .duo .rij{padding-top:4px}}
+#tbalk{position:relative;height:12px;background:#cfcfcf;border-radius:6px;margin:2px 0 3px}
+#tbalk::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#000;border-radius:2px}
+#tvul{position:absolute;top:0;bottom:0;width:0;transition:width .3s}
+.traag #tvul{right:50%;background:#e0142f;border-radius:6px 0 0 6px}.snel #tvul{left:50%;background:#0a9d4b;border-radius:0 6px 6px 0}
+.ver #tbalk{background:#7d0a1c}.ver #tbalk::after,.ver #tvul{background:#fff}
+#r-gem.aftel{border-color:#0b4f9e}#r-gem.bijna{background:var(--geel)}
+#gstuk{display:block;width:100%;min-height:30px;padding:0 4px;background:#e6e6e6;color:#000;border-radius:8px;font-size:clamp(13px,4.1vw,17px);line-height:1.15;white-space:nowrap}
+#blok{display:grid;grid-template-columns:1fr 1.7fr 1fr;background:#e6e6e6;color:#000;border-radius:8px;overflow:hidden;text-align:center;touch-action:none;cursor:pointer;flex:none}
+#blok>div{padding:3px 2px 2px}#blok>div+div{border-left:2px solid #fff}
+#blok small{display:block;font-size:14px;line-height:1.15;font-weight:600}
+#r-gem #blok b{font-size:min(8vw,4.3vh);line-height:1.1;letter-spacing:-.01em}
+#r-gem #blok b span{display:inline;font-size:inherit;line-height:inherit;font-weight:inherit}#r-gem #blok #b2u{font-size:.55em;margin-left:.2em}
+#r-gem #blok #b1.laat{color:#c4122f}
+#balk{grid-column:1/-1;height:8px;background:#b9b9b9;display:block}#vul{display:block;height:100%;width:0;background:#0b4f9e}
+#blok.dicht{background:var(--geel)}#blok.dicht>div+div{border-color:#000}#blok.dicht #vul{background:#000}
+#r-gem #gwissel{background:var(--geel);color:#000;font-size:19px;border:2px solid #000}
+#r-gem #gwissel.auto{background:#fff}
+.loopt .knop{grid-template-columns:auto auto minmax(0,2fr)}
+.een-loopt .knop{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.gev #r-gem{gap:4px}
+@media(orientation:portrait) and (max-height:700px){.gev{--n:min(19vw,9.4vh)}}
+@media(orientation:portrait) and (max-height:620px){.gev{--n:min(19vw,8.1vh)}.gev #gstuk{min-height:26px}}
+@media(orientation:landscape){#gstuk{font-size:clamp(12px,1.85vw,17px)}.gev #r-gem{gap:6px}#r-gem #blok b{font-size:min(3.4vw,8.2vh)}.gev #r-gem #ver{font-size:min(10.5vw,23vh)}}
+/* Dwars: alles binnen de veilige randen (camera links of rechts), GPS en knoppen naast de klok */
+@media(orientation:landscape){
+:root,.gev{--n:min(8.4vw,16vh)}
+#app{position:relative;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#klok{font-size:12vh;height:14.4vh;min-height:48px;line-height:14.4vh;padding:0}
+footer{position:absolute;top:0;left:0;right:0;height:max(48px,14.4vh);min-height:0;padding:0 10px;pointer-events:none}
+footer button{pointer-events:auto}
+#gps{flex:0 1 30%;margin-right:auto}
+#keer{left:6px}.meer{right:6px}
+#r-gem{padding:4px 10px;gap:10px}
+.paar strong{font-size:min(2.25vw,21px)}
+#r-gem #ver{font-size:min(11vw,29vh)}.gev #r-gem #ver{font-size:min(11vw,26vh)}
+}
+.kies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.kies button{padding:4px 6px;min-height:50px;line-height:1.15}
+.kies [aria-pressed=true]{background:var(--geel);color:#000}
+button:disabled,input:disabled{opacity:.45}
+button:active:not(:disabled){scale:.95;filter:brightness(1.7) contrast(.85)}
+.stuk{display:grid;grid-template-columns:20px 1fr 1fr 44px 40px;gap:7px;align-items:center;margin-bottom:8px}
+.stuk input{margin:0;height:48px;font-size:20px}
+.stuk input[type=checkbox]{width:32px;height:32px;padding:0;justify-self:center;accent-color:var(--geel)}
+.stuk .geen{text-align:center;color:#999}
+@media(max-width:350px){.stuk input{font-size:16px;padding:0 6px}.stuk input::placeholder{font-size:13px}}
+.stuk input::placeholder{font-size:15px;color:#aaa}
+#stukken .stuk{margin-bottom:12px}
+#stukken .stuk>input:not([type=checkbox]){padding:0 8px}
+.duur{display:grid;grid-template-columns:1fr 1fr;gap:4px}.stuk .duur input{padding:0 2px;text-align:center}
+.extra{grid-column:2/-1;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:400;color:#fff}
+.extra span{line-height:1.2}
+.extra button{min-height:38px;padding:0 10px;font-size:14px;flex:none}
+.stuk.kop{font-size:14px;font-weight:600;margin-bottom:4px}
+.stuk .x{padding:0;font-size:22px}
+.stuk.nu{font-weight:800;color:var(--geel)}
+#pfout{color:#ff8b8b;font-weight:600}#pfout:empty{display:none}
+#pweg{margin-bottom:22px!important}
+.proef{border:2px solid #555;border-radius:12px;padding:6px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.proef.nu{border-color:var(--geel)}
+.proef button{padding:6px 10px}
+.proef .kiesp{text-align:left;background:none;min-height:56px;line-height:1.3}.proef .kiesp:disabled{opacity:1}
+.kiesp b{display:block;font-size:20px;overflow-wrap:anywhere}.kiesp span{font-weight:400;font-size:15px}
+.proef.nu .kiesp b{color:var(--geel)}
+.proef .uitsl{grid-column:1/-1}
+.paar:has(#gereden:empty){grid-template-columns:1fr}#gereden:empty{display:none}
+#r-gem #gtijd.klaar{background:var(--geel);color:#000;border:2px solid #000}
+#r-gem #gnul{white-space:normal;line-height:1.1;font-size:15px}
+.zeker{background:#c4122f!important}
+#schuif{border:2px solid #777;border-radius:10px;padding:10px;margin-bottom:14px}#schuif p{margin:0 0 8px}#schuif .kies{margin:0}
+#restabel{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:16px}
+#restabel th,#restabel td{padding:9px 3px;text-align:right;border-bottom:1px solid #444;font-size:15px}
+#restabel th:first-child,#restabel td:first-child{text-align:left}
+#restabel .vet td{font-weight:800;background:#262626}
+#restabel tr:last-child td{font-weight:800;border:0}
+.vol{position:fixed;inset:0;background:#000;overflow:auto;display:flex;padding:24px max(24px,env(safe-area-inset-right)) 24px max(24px,env(safe-area-inset-left))}
+.vol>div{margin:auto;width:100%;max-width:440px}
+.vol h1{font-size:34px;line-height:1.1;margin:0 0 12px}
+.vol p{margin:0 0 14px}
+.vol .hoofd{background:var(--geel);color:#000;width:100%;min-height:60px;font-size:20px;margin-bottom:10px}
+.vol .rest{width:100%;margin-bottom:10px}
+label{display:block;font-weight:600}
+input{width:100%;height:54px;font-size:24px;border:2px solid #777;border-radius:10px;background:#111;padding:0 12px;margin:6px 0 14px;-webkit-user-select:text;user-select:text}
+#voorbij{border:3px solid #ff8b8b;border-radius:12px;padding:14px 14px 4px;margin-bottom:14px}#voorbij p{font-size:18px;font-weight:600;line-height:1.35}
+/* Rechtop: GPS links, ongedaan maken in het midden, instellingen rechts. Dwars staat de klok in het midden. */
+@media(orientation:portrait){footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#herstel{grid-column:2}#inst{grid-column:3;justify-self:end}}
+footer #herstel{display:flex;align-items:center;gap:8px;padding:0 12px;text-align:left;font-size:15px;line-height:1.15;height:44px}#herstel svg{flex:none}#hertekst{width:min-content;white-space:normal}
+@media(orientation:landscape) and (max-width:760px){footer #herstel{font-size:14px;padding:0 8px;gap:4px}#herstel svg{width:18px}}
+footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;flex:none}
+#kc{position:absolute;margin-left:.5em;font-size:15px;font-weight:600;letter-spacing:0;color:var(--geel)}
+@media(orientation:landscape) and (max-width:760px){#kc{margin-left:.2em;font-size:13px}footer button{padding:0 8px;font-size:15px}}
+#inpaneel h2{font-size:22px;line-height:1.2;margin:0 0 8px}
+#inpaneel section{border-top:1px solid #555;padding:18px 0 10px}
+#overzicht{font-size:18px;font-weight:600}
+#slot{color:#ff8b8b;font-weight:600}
+.offi{font-size:clamp(44px,15vw,64px);line-height:1.05;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:0 0 4px!important}
+.kies.drie{grid-template-columns:repeat(3,1fr)}.kies.vier{grid-template-columns:repeat(4,1fr)}
+#koz{min-height:76px;line-height:1.2}
+#ijkfout{font-size:18px;font-weight:600;line-height:1.35}#ijkfout:empty{display:none}#ijkfout.mis{color:#ff8b8b}#ijkfout.goed{border:3px solid #0a9d4b;border-radius:12px;padding:12px}
+#kfout{color:#ff8b8b;font-weight:600}#kfout:empty{display:none}
+/* Basis: klok, totaal, interval, snelheid en klein het gemiddelde */
+.sys button{padding:4px 2px;font-size:clamp(14px,4vw,16px)}
+.bas #r-gem{display:none}
+.bas .duo{grid-template-columns:4fr 3fr}
+.bas #r-int b{font-size:min(28vw,16vh)}.bas #snel{font-size:min(25vw,15vh)}.bas #r-gmd b{font-size:min(13vw,9vh)}
+@media(orientation:portrait) and (min-height:700px){
+.bas #r-tot{padding-bottom:58px}.bas #tot{font-size:min(27vw,14vh)}
+.bas #keer{top:auto;bottom:8px;left:10px;height:48px;width:130px;grid-auto-flow:column;gap:8px;align-items:center;font-size:16px}
+.bas .meer{top:auto;bottom:8px;right:10px;transform:none;height:48px;width:60px}
+}
+@media(orientation:landscape){
+.bas #pad{grid-column:1/-1;grid-template:1fr 1fr/1fr 1fr}
+.bas #r-tot{grid-column:1/-1}
+.bas #tot{font-size:min(16vw,27vh)}.bas #r-int b{font-size:min(12.5vw,29vh)}.bas #snel{font-size:min(11.5vw,27vh)}.bas #r-gmd b{font-size:min(5.8vw,14vh)}
+.bas #keer{width:96px;font-size:17px}
+}
+.metx{position:relative}.metx input{padding-right:56px}
+#doelx{position:absolute;right:5px;top:11px;width:44px;height:44px;min-height:0;padding:0 0 3px;font-size:28px;line-height:1;background:#444}
+.vol .versie{text-align:center;font-size:15px;color:#aaa;margin:6px 0 14px}
+#melding{color:#ff8b8b;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="klok" role="timer" aria-label="Klok"><span id="kt">--:--:--</span><small id="kc"></small></div>
+  <main id="pad" aria-label="Tik op een veld zet het interval op nul">
+    <div class="rij" id="r-tot"><button id="keer"><i></i><em></em></button><span id="tlab">Totaal</span><b id="tot">0,00</b><i id="houd"></i><button class="meer" id="meer" aria-label="Totaal aanpassen">›</button></div>
+    <div class="rij" id="r-int" aria-label="Interval km"><b id="int">0,00</b></div>
+    <div class="duo"><div class="rij" id="r-snel"><span>Snelheid</span><b id="snel">–</b></div><div class="rij" id="r-gmd"><span id="glab">Gemiddeld</span><b id="gtot">–</b></div></div>
+  </main>
+  <section id="r-gem" aria-label="Tijdcontrole">
+    <p class="paar"><strong id="ideaal"></strong><strong id="gereden"></strong></p>
+    <div class="afw"><span id="vlab">Verschil</span><b id="ver">–</b><div id="tbalk" hidden><i id="tvul"></i></div></div>
+    <button id="gstuk" hidden></button>
+    <div id="blok" hidden><div><small id="b1l"></small><b id="b1"></b></div><div><small id="b2l"></small><b><span id="b2"></span><span id="b2u"></span></b></div><div><small id="b3l"></small><b id="b3"></b></div><i id="balk"><i id="vul"></i></i></div>
+    <div class="knop"><button id="gproef" hidden>Proef</button><button id="gdoel">Snelheid<span><b id="dv"></b><small>km/h</small></span></button><button id="gstart">Start nu</button><button id="gtijd">Start op tijd</button><button id="gnul" hidden>Op nul</button><button id="gwissel" hidden>Volgende</button></div>
+  </section>
+  <footer><div id="gps" role="status">GPS staat uit</div><button id="herstel" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4L3.5 8.5L8 13M4 8.5h9.5a6 6 0 0 1 0 12H8"/></svg><span id="hertekst"></span></button><button id="inst" aria-label="Instellingen"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.2v3.4M12 18.4v3.4M2.2 12h3.4M18.4 12h3.4M5.1 5.1l2.4 2.4M16.5 16.5l2.4 2.4M5.1 18.9l2.4-2.4M16.5 7.5l2.4-2.4"/></svg></button></footer>
+</div>
+<div class="vol" id="start"><div>
+  <h1>Tripmeter</h1>
+  <p>Tik op de klok of op een veld met cijfers: het interval springt op nul.<br>Hou 1,5 seconde ingedrukt: het totaal springt op nul.<br>Knop › naast het totaal: corrigeren of op nul zetten.<br>Tandwiel: instellingen.</p>
+  <div class="kies drie sys" id="sys"><button data-s="bas">Basis</button><button data-s="een">Eenvoudig</button><button data-s="gev">Gevorderd</button></div>
+  <p class="sysuitleg"></p>
+  <p id="melding" role="alert" hidden></p>
+  <button class="hoofd" id="aan">Start GPS</button>
+  <p class="versie"></p>
+</div></div>
+<div class="vol" id="lijstpaneel" hidden><div>
+  <h1>Proeven</h1>
+  <p id="lijstuitleg"></p>
+  <div id="lijst"></div>
+  <button class="rest" id="lbij">+ Proef toevoegen</button>
+  <button class="hoofd" id="ldicht">Naar de tellers</button>
+  <button class="rest" id="lweg">Nieuwe dag: alle proeven wissen</button>
+</div></div>
+<div class="vol" id="proefpaneel" hidden><div>
+  <h1 id="ptitel">Proef</h1>
+  <div id="schuif" hidden><p><strong>Te laat of te vroeg op Volgende getikt?</strong><br><span id="schuiftekst"></span></p><div class="kies"><button id="svroeg" data-d="-100">100 m vroeger</button><button id="slaat" data-d="100">100 m later</button></div></div>
+  <div class="tijd"><div><label for="pnaam">Naam</label><input id="pnaam" maxlength="20" autocomplete="off"></div><div><label for="pstart">Startuur</label><input id="pstart" type="time"></div></div>
+  <label>Afstanden</label>
+  <div class="kies" id="aard"><button data-v="start">Km vanaf de start</button><button data-v="stuk">Lengte per deel</button></div>
+  <div class="stuk kop"><span></span><span>Snelheid of tijd</span><span id="kopkm"></span><span>Reset</span><span></span></div>
+  <div id="stukken"></div>
+  <button class="rest" id="pbij">+ Deel toevoegen</button>
+  <p id="pfout" role="alert"></p>
+  <button class="hoofd" id="pok">Opslaan</button>
+  <button class="rest" id="pdicht">Terug zonder opslaan</button>
+  <button class="rest" id="pleeg">Delen wissen</button>
+  <button class="rest" id="pweg">Proef verwijderen</button>
+  <p><strong>Reset:</strong> vink aan als tijd en gemiddelde aan het einde van dat deel op 0 gaan. Het volgende deel begint dan opnieuw. Zonder vinkje lopen ze door.</p>
+  <p>Afstand niet gekend? Laat ze leeg en tik onderweg op Volgende. Is ze wel gekend, dan schakelt de app zelf over, maar je kunt ook vroeger op Volgende tikken. Het laatste deel loopt tot Stop.</p>
+  <p><strong>Opgelegde tijd:</strong> tik op Tijd opgeven en vul minuten en seconden in. Is de afstand ook ingevuld, dan zie je overal hoeveel je voor of achter ligt, plus een klok die aftelt. Is ze niet gekend, dan zie je alleen de klok die aftelt. Met Reset bij het vorige deel begint die op de volle tijd, zonder Reset gaat je achterstand eraf en komt je voorsprong erbij.</p>
+</div></div>
+<div class="vol" id="respaneel" hidden><div>
+  <h1 id="restitel">Resultaat</h1>
+  <table id="restabel"></table>
+  <button class="hoofd" id="resdicht">Terug</button>
+</div></div>
+<div class="vol" id="inpaneel" hidden><div>
+  <h1>Instellingen</h1>
+  <p id="overzicht"></p>
+  <p id="slot">Er loopt een proef of er is een start gepland. Klok, ijking en modus zijn daarom vergrendeld.</p>
+  <section>
+    <h2>Modus</h2>
+    <div class="kies drie sys"><button data-s="bas">Basis</button><button data-s="een">Eenvoudig</button><button data-s="gev">Gevorderd</button></div>
+    <p class="sysuitleg"></p>
+  </section>
+  <section>
+    <h2>Afstand ijken</h2>
+    <p>Factor nu: <strong id="infac"></strong></p>
+    <button class="rest" id="ijk">IJken op een gekende afstand</button>
+  </section>
+  <section>
+    <h2>Klok gelijkzetten</h2>
+    <p class="offi" id="offi"></p>
+    <p id="kstand"></p>
+    <p>Geef een uur in dat de klok van de organisatie zo meteen aangeeft. Tik op de gele knop op het moment dat ze dat uur toont.</p>
+    <div class="tijd">
+      <div><label for="kuur">Uur</label><input id="kuur" type="time"></div>
+      <div><label for="ksec">Seconden</label><input id="ksec" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+    </div>
+    <p id="kfout" role="alert"></p>
+    <button class="hoofd" id="koz"></button>
+    <div class="kies drie"><button id="kmin">−1 s</button><button id="kplus">+1 s</button><button id="knul">Wissen</button></div>
+  </section>
+  <section>
+    <h2>Rode achtergrond vanaf</h2>
+    <div class="kies vier" id="marge"><button data-m="10">10 s</button><button data-m="30">30 s</button><button data-m="60">1 min</button><button data-m="120">2 min</button></div>
+    <p>Zoveel te snel of te traag en het vak met de tijden wordt rood.</p>
+  </section>
+  <section>
+    <h2>Tijdbalk vol bij</h2>
+    <div class="kies vier" id="balk2"><button data-m="15">15 s</button><button data-m="30">30 s</button><button data-m="60">1 min</button><button data-m="120">2 min</button></div>
+    <p>Bij deze afwijking is de linker- of rechterhelft van de balk helemaal gevuld. Hoe kleiner, hoe beter je enkele seconden verschil ziet.</p>
+  </section>
+  <p class="versie"></p>
+  <button class="hoofd" id="indicht">Naar vorig scherm</button>
+</div></div>
+<div class="vol" id="tijdpaneel" hidden><div>
+  <h1>Start op tijd</h1>
+  <p>De meting begint vanzelf op dit uur, volgens de klok bovenaan het scherm. Het totaal springt dan op nul. Ben je te laat aan de start? Geef dan gewoon het juiste startuur in.</p>
+  <div class="tijd">
+    <div><label for="uur">Uur</label><input id="uur" type="time"></div>
+    <div><label for="sec">Seconden</label><input id="sec" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+  </div>
+  <p id="tijdfout" role="alert"></p>
+  <div id="voorbij" role="alert" hidden>
+    <p id="voorbijtekst"></p>
+    <button class="hoofd" id="laat"></button>
+    <button class="rest" id="morgen">Nee, ik bedoel morgen</button>
+    <button class="rest" id="anders">Nee, uur aanpassen</button>
+  </div>
+  <button class="hoofd" id="plan">Instellen</button>
+  <button class="rest" id="planweg">Geplande start wissen</button>
+  <button class="rest" id="tijddicht">Terug</button>
+</div></div>
+<div class="vol" id="totpaneel" hidden><div>
+  <div><h1 id="tplab">Totaal</h1><p class="stand" id="tpstand">0,00</p></div>
+  <div class="kor"><button data-m="-100">−100 m</button><button data-m="100">+100 m</button><button data-m="-1000">−1000 m</button><button data-m="1000">+1000 m</button></div>
+  <button id="totnul">Totaal op nul zetten</button>
+  <button class="hoofd" id="totdicht">Klaar</button>
+</div></div>
+<div class="vol" id="doelpaneel" hidden><div>
+  <h1>Te halen gemiddelde</h1>
+  <p>De app vergelijkt je gereden tijd met de ideale tijd, van Start tot Stop.</p>
+  <label for="doel">Snelheid (km/h)</label>
+  <div class="metx"><input id="doel" inputmode="decimal" autocomplete="off"><button id="doelx" aria-label="Veld wissen">×</button></div>
+  <p id="doelfout" role="alert"></p>
+  <button class="hoofd" id="doelok">Instellen</button>
+  <button class="rest" id="doeldicht">Terug</button>
+</div></div>
+<div class="vol" id="paneel" hidden><div>
+  <h1>IJken</h1>
+  <p>1. Zet het totaal op nul bij het begin van een afstand die je precies kent.<br>2. Rij die afstand en stop aan het einde.<br>3. Vul hier de echte afstand in.</p>
+  <p>De app heeft gemeten: <strong id="gemeten"></strong><br>Huidige factor: <strong id="factor"></strong></p>
+  <label for="echt">Echte afstand (km)</label>
+  <input id="echt" inputmode="decimal" autocomplete="off">
+  <p id="ijkfout" role="status"></p>
+  <button class="hoofd" id="pas">Factor aanpassen</button>
+  <button class="rest" id="een">Factor terug naar 1,0000</button>
+  <button class="rest" id="dicht">Terug</button>
+</div></div>
+<script>
+{
+const VERSIE='1.6 (29 december 2026)'; // verhogen bij elke nieuwe versie
+const $=i=>document.getElementById(i);
+for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
+const KEY='tripmeter';
+// odo = ruwe meters sinds begin; i0 = stand bij intervalreset
+// Totaal = (tb + dir x (odo - ts)) x ijkfactor + tc
+//   tb = meters tot de laatste wissel van richting, ts = odo op dat moment, dir = 1 of -1, tc = correcties met de knoppen
+// tn = tijdstip waarop het totaal op nul stond; gemiddelde = totaal / tijd sinds tn
+// gt = start van de tijdcontrole (ideale tijd); vers = startstand nog te verfijnen; plan = geplande start
+// stop = {t, m, doel}: resultaat waarop de tijdcontrole gestopt is; totaal en gemiddelde lopen door
+// sys = 'bas', 'een' of 'gev'. Gevorderd: proef.st = stukken {v: km/h, km: afstand of null}; proef.aard = 'start' of 'stuk'; st.d = opgelegde tijd in seconden of null (v is dan berekend, of null zonder afstand); st.eind = na dat deel beginnen tijd en gemiddelde opnieuw op 0
+// w = gemaakte wissels {m: totaal, t: tijdstip, o: odo, auto}; w.length is dus het nummer van het lopende stuk (vanaf 0)
+// sp = spoor [odo, tijdstip] om de 25 m, om een wisselpunt achteraf te kunnen verschuiven
+// off = officiële klok min klok van het toestel (ms); alle tijdstippen in S zijn die van het toestel; marge = seconden tot rood; balk = seconden waarbij een helft van de tijdbalk vol is
+// rijdt = false zolang de app denkt dat je stilstaat
+// a0 = totaal waarop het gemiddelde begon; wacht = het gemiddelde begint pas bij het vertrek
+// proeven = alle proeven van de dag {naam, start: 'uu:mm' of '', aard, st, klaar: resultaat}; pi = gekozen proef; S.proef is altijd proeven[pi]
+let S={proeven:[],pi:0,a0:0,wacht:true,rijdt:false,off:0,marge:60,balk:120,sys:'een',proef:{aard:'start',st:[]},w:[],sp:[],odo:0,i0:0,tb:0,ts:0,dir:1,tc:0,tn:null,vers:false,gt:null,stop:null,plan:null,doel:null,k:1,fix:null};
+try{
+  const o=JSON.parse(localStorage.getItem(KEY));
+  if(o){
+    if(!('ts' in o)){o.ts=o.t0||0;o.gt=null}
+    if(!('tn' in o))o.tn=o.gt??null; // stand van een vorige versie
+    // Vorige versies telden ook de tijd dat de app dicht was: gemiddelde opnieuw laten beginnen, behalve in een lopende proef
+    const oud=!('wacht' in o),proef=o.gt!=null&&!o.stop;
+    for(const x in S)if(x in o)S[x]=o[x];
+    // Vorige versies: 'per' voor de hele proef, daarna 'nul' bij het begin van een deel; nu 'eind' bij het deel ervoor
+    for(const P of [S.proef,S.stop?.P])if(P){
+      P.st.forEach((x,i)=>{const y=P.st[i+1];if(!('eind' in x))x.eind=!!y&&(!!P.per||!!y.nul)});
+      P.st.forEach(x=>delete x.nul);delete P.per;
+    }
+    if(!('proeven' in o)&&S.proef.st.length)S.proeven=[{naam:'Proef 1',start:'',...S.proef}];
+    if(oud){S.wacht=!proef;if(!proef){S.tn=null;S.a0=Math.max(0,(S.tb+S.dir*(S.odo-S.ts))*S.k+S.tc)}}
+  }
+}catch{}
+const GEEN=()=>({naam:'',start:'',aard:'start',st:[]});
+function kies(i){S.pi=Math.max(0,Math.min(i,S.proeven.length-1));S.proef=S.proeven[S.pi]||GEEN()}
+kies(S.pi);
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const nl=(n,d)=>n.toLocaleString('nl-BE',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
+let watch=null,lock=null,acc=null,fout='';
+
+function dist(a,b){
+  const r=Math.PI/180,s=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;
+  return 12742017.6*Math.asin(Math.min(1,Math.sqrt(s)));
+}
+// --- GPS ---
+function start(){
+  if(!('geolocation' in navigator)||!isSecureContext)return weiger('Geen GPS beschikbaar. Open deze app via een https-adres in Safari.');
+  if(watch!==null)navigator.geolocation.clearWatch(watch);
+  $('start').hidden=true;fout='';wake();
+  watch=navigator.geolocation.watchPosition(onFix,e=>{
+    if(e.code===1){navigator.geolocation.clearWatch(watch);watch=null;weiger('Locatie geweigerd. Sta ze toe bij Instellingen > Privacy en beveiliging > Locatievoorzieningen > Safari-websites, met Exacte locatie aan.')}
+    else fout='Geen GPS-signaal';
+  },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+}
+function weiger(t){$('melding').textContent=t;$('melding').hidden=false;$('start').hidden=false}
+async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!==null)start()});
+
+// Stilstand: binnen of onder een dak zwerft de gps. Meters tellen pas als je echt weg bent van de plaats waar je stond;
+// dan komt de afstand sinds het vertrek er in een keer bij, zodat er niets verloren gaat.
+let vertrokken=0; // begin van de laatste beweging
+let stil=null; // {lat, lon, t: begin van de beweging, m: meters in afwachting}
+function vertrek(f,p,pr,stap,dt){
+  const opnieuw=()=>{stil={lat:f.lat,lon:f.lon,t:f.t,m:0}};
+  if(!stil){stil=p?{lat:p.lat,lon:p.lon,t:f.t,m:0}:null;if(!stil){opnieuw();return 0}}
+  if(!f.r&&!stap&&!stil.m){opnieuw();return 0}
+  stil.m+=stap;
+  const weg=dist(stil,f),nodig=f.echt&&dt<=5?Math.max(12,2*acc):Math.max(60,4*acc);
+  const snel=f.echt&&p?.echt&&f.r>=4&&pr>=4&&acc<=25; // twee keer na elkaar boven 14 km/h
+  if(snel||weg>nodig&&stil.m>=weg/2&&stil.m<=weg*2){
+    const m=stil.m;vertrokken=stil.t;S.rijdt=f.r>0;f.v=f.r;
+    if(S.rijdt)stil=null;else opnieuw();
+    return m;
+  }
+  if(f.t-stil.t>30000)opnieuw();
+  return 0;
+}
+function onFix(g){
+  const c=g.coords,nu=Date.now(),p=S.fix;
+  acc=c.accuracy;fout='';
+  if(acc>50)return;
+  const t=Math.abs(nu-g.timestamp)<10000?g.timestamp:nu;
+  if(p&&t<=p.t)return;
+  // r = gemeten snelheid, v = getoonde snelheid (0 zolang de app denkt dat je stilstaat)
+  const f={lat:c.latitude,lon:c.longitude,t,r:0,v:0,echt:typeof c.speed==='number'&&c.speed>=0};
+  const dt=p?(t-p.t)/1000:0,d=p?dist(p,f):0,pr=p?p.r??p.v:0;
+  if(f.echt)f.r=c.speed<.6?0:c.speed;
+  else if(p&&dt<=5){
+    // Zonder snelheid van de gps: wachten tot de verplaatsing groter is dan de ruis
+    if(d<Math.max(4,acc/2)&&dt<4)return;
+    f.r=d<Math.max(4,acc/2)?0:d/dt;
+  }
+  const voor=S.odo;
+  // Normaal: snelheid x tijd (minder ruis dan posities). Na een gat, bv. tunnel: rechte lijn.
+  let stap=0;
+  if(p&&dt<600)stap=dt<=3&&f.echt&&p.echt?(pr+f.r)/2*dt:d>Math.max(4,acc/2)?d:0;
+  if(S.rijdt){
+    S.odo+=stap;f.v=f.r;
+    if(!f.r){S.rijdt=false;stil=null}
+  }else S.odo+=vertrek(f,p,pr,stap,dt);
+  // Begon het gemiddelde tussen deze twee metingen, bepaal dan de juiste stand op dat moment
+  if(S.vers&&p&&t>=S.gt){
+    if(S.gt>p.t)S.ts=voor+(S.odo-voor)*(S.gt-p.t)/(t-p.t);
+    S.vers=false;
+  }
+  // Gemiddelde: tijd telt vanaf het vertrek. Tijd zonder gps waarin je niet verplaatst bent (app dicht, pauze) telt niet mee.
+  // In een lopende proef telt alle tijd.
+  if(S.wacht&&S.rijdt){S.tn=Math.max(S.tn??0,vertrokken);S.wacht=false}
+  else if(!S.wacht&&!bezig()&&dt>60&&S.odo-voor<1)S.tn+=t-p.t;
+  if(bezig()&&(!S.sp.length||S.odo-S.sp.at(-1)[0]>=25)){S.sp.push([Math.round(S.odo*10)/10,t]);if(S.sp.length>200)S.sp.shift()}
+  S.fix=f;hist.push([t,S.odo]);if(hist.length>120)hist.shift();
+  keep();
+}
+// Stand op een willekeurig moment: doorrekenen tussen twee gps-metingen
+// Ligt t voor de laatste meting (bv. na lang drukken), dan interpoleren tussen de bewaarde metingen
+const hist=[]; // laatste metingen [tijdstip, odo]
+function stand(t){
+  const n=hist.length;
+  if(n>1&&t<hist[n-1][0]){
+    let i=n-2;while(i>0&&hist[i][0]>t)i--;
+    const [t0,o0]=hist[i],[t1,o1]=hist[i+1];
+    return o0+(o1-o0)*Math.min(1,Math.max(0,(t-t0)/(t1-t0)));
+  }
+  return S.odo+(S.fix?S.fix.v*Math.min(Math.max((t-S.fix.t)/1000,0),2):0);
+}
+
+const ruw=t=>S.tb+S.dir*(stand(t)-S.ts);
+const totaal=t=>Math.max(0,ruw(t)*S.k+S.tc);
+function totNul(t){S.tb=0;S.ts=stand(t);S.dir=1;S.tc=0;S.tn=t;S.a0=0;S.wacht=!S.rijdt}
+
+// --- resets ---
+let vorige=null,ht=null;
+function reset(welk,t){
+  onthoud(welk==='int'?'Interval herstellen':'Totaal herstellen');
+  if(welk==='int')S.i0=stand(t);
+  else if(bezig())startGem(t); // de ideale tijd rekent met het totaal en begint dus mee opnieuw
+  else totNul(t);
+  keep();toon();
+  const r=$('r-'+welk);r.classList.remove('flits');void r.offsetWidth;r.classList.add('flits');
+}
+// Na een reset of start kan je 8 seconden terug; de knop Instellingen blijft altijd staan
+function onthoud(tekst){
+  const {i0,tb,ts,dir,tc,tn,a0,wacht,vers,gt,stop,plan,pi}=S;vorige={pi,i0,tb,ts,dir,tc,tn,a0,wacht,vers,gt,stop,plan,w:S.w.map(x=>({...x})),sp:[...S.sp]};
+  $('hertekst').textContent=tekst;herstelbaar(true);
+  clearTimeout(ht);ht=setTimeout(()=>herstelbaar(false),8000);
+}
+function herstelbaar(aan){$('herstel').hidden=!aan}
+$('herstel').onclick=()=>{Object.assign(S,vorige);kies(S.pi);if(bezig())delete S.proef.klaar;keep();toon();herstelbaar(false)};
+
+// --- te halen gemiddelde ---
+$('gdoel').onclick=()=>{$('doel').value=S.doel?String(S.doel).replace('.',','):'';$('doelfout').textContent='';toonX();$('doelpaneel').hidden=false};
+const toonX=()=>$('doelx').hidden=!$('doel').value;
+$('doel').oninput=()=>{toonX();$('doelfout').textContent=''};
+$('doelx').onclick=()=>{$('doel').value='';$('doelfout').textContent='';toonX();$('doel').focus()};
+$('doeldicht').onclick=()=>$('doelpaneel').hidden=true;
+$('doelok').onclick=()=>{
+  const leeg=!$('doel').value.trim(),v=leeg?null:Number($('doel').value.trim().replace(',','.')); // leeg = geen doel
+  if(!leeg&&!(v>=5&&v<=200))return $('doelfout').textContent='Vul een snelheid in tussen 5 en 200, bijvoorbeeld 49,5.';
+  S.doel=v;keep();$('doelpaneel').hidden=true;toon();
+};
+const tijd=x=>{const u=Math.floor(x/3600),m=Math.floor(x/60)%60;return(u?u+':'+twee(m):m)+':'+twee(x%60)};
+// Startuur van de klaargezette proef vandaag, in de tijd van het toestel; null als er niets af te tellen valt
+function startuur(nu){
+  if(S.sys!=='gev'||S.plan!==null||S.gt!==null||!S.proef.start)return null;
+  const [h,m]=S.proef.start.split(':').map(Number),t=new Date(nu+S.off).setHours(h,m,0,0)-S.off;
+  return nu-t<36e5?t:null; // meer dan een uur voorbij: niet meer tonen
+}
+const aftel=w=>w<3600?Math.floor(w/60)+':'+twee(w%60):Math.floor(w/3600)+'u'+twee(Math.floor(w/60)%60);
+function vergelijk(nu,a){
+  let bd=null;
+  let kl='',lab='Verschil',v='0:00',id='Ideaal 0:00',el=0;
+  const G=S.sys==='gev',P=S.stop?.P||S.proef,W=S.stop?.w||S.w;
+  const doel=G?P.st.length>0:S.stop?S.stop.doel:S.doel;
+  const su=startuur(nu);
+  if(S.plan!==null){
+    // Start is ingesteld en gebeurt vanzelf: blauwe kader, laatste minuut geel
+    const w=Math.max(0,Math.ceil((S.plan-nu)/1000));
+    lab='Start automatisch over';v=aftel(w);id='Start '+klok(S.plan);kl='aftel'+(w<=60?' bijna':'');
+  }else if(su!==null){
+    // Enkel het startuur van de klaargezette proef: aftellen ter info, er start niets vanzelf
+    const w=Math.ceil((su-nu)/1000);
+    lab=w>0?'Start over':'Startuur voorbij';v=(w<0?'−':'')+aftel(Math.abs(w));id='Start '+klok(su);
+    kl=w<0?'traag':w<=60?'bijna':'';
+  }else if(S.gt!==null){
+    const m=S.stop?S.stop.m:a;
+    const gr=G&&P.st.length?groep(P,W.length):0,van=G?begin(W,gr):{m:0,t:S.gt};
+    el=Math.max(0,Math.floor(((S.stop?S.stop.t:nu)-van.t)/1000));
+    if(doel){
+      const i=Math.floor(G?ideaal(P,W,m,gr):m/(doel/3.6)),d=el-i,af=Math.abs(d);
+      id='Ideaal '+tijd(i);v=(d>0?'−':d<0?'+':'')+(af<3600?tijd(af):'1 u');
+      bd=af;
+      kl=(d>0?'traag':d<0?'snel':'')+(af>=S.marge?' ver':'');
+    }
+    const x=G&&bezig()?P.st[W.length]:null;
+    if(x&&x.d!=null&&x.v==null){
+      // Opgelegde tijd zonder gekende afstand, dus aftelklok: tijd die nog rest voor dit deel. Zonder reset bij het vorige deel telt het verschil daarvan mee.
+      const rest=Math.floor(ideaal(P,W,m,gr))-el;
+      bd=null;id='Opgelegd '+tijd(x.d);v=(rest<0?'−':'')+(Math.abs(rest)<36000?tijd(Math.abs(rest)):'>10 u');
+      kl=rest<0?'traag ver':'aftel'+(rest<=60?' bijna':'');
+      el=Math.max(0,Math.floor((nu-begin(W,W.length).t)/1000));
+    }
+    if(S.stop)lab='Gestopt';
+  }
+  if(!doel&&S.plan===null&&su===null){id='Ideaal –';v='–'}
+  $('ideaal').textContent=id;$('gereden').textContent=S.plan!==null||su!==null?'':'Gereden '+tijd(el);
+  $('dv').textContent=S.doel?String(S.doel).replace('.',',')+' ':'';
+  $('vlab').textContent=lab;$('vlab').hidden=bezig(); // teken en kleur zeggen genoeg
+  $('ver').textContent=v;
+  $('tbalk').hidden=bd===null;$('tvul').style.width=Math.min(1,(bd||0)/S.balk)*50+'%';
+  $('gstart').textContent=bezig()?'Stop':'Start nu';
+  document.body.classList.toggle('gev',G);document.body.classList.toggle('bas',S.sys==='bas');
+  $('gdoel').hidden=G;$('gproef').hidden=$('gstuk').hidden=!G;$('gtijd').hidden=bezig();$('r-gem').parentNode.classList.toggle('een-loopt',!G&&bezig());
+  if(G)stukRegel(a,P,W);else $('gwissel').hidden=$('blok').hidden=true;
+  $('r-gem').parentNode.classList.toggle('loopt',!$('gwissel').hidden);
+  $('gtijd').classList.toggle('klaar',su!==null);$('gnul').hidden=!S.stop||S.plan!==null;$('gnul').textContent=volgende()?'Volgende proef':'Op nul';
+  if($('r-gem').className!==kl)$('r-gem').className=kl;
+}
+
+// --- gevorderd: stukken met eigen snelheid ---
+const getal=x=>String(x).replace('.',',');
+const snelh=v=>getal(Math.round(v*10)/10); // berekende snelheden met hoogstens 1 decimaal
+// Eerste deel van de groep waar deel i bij hoort: tijd en gemiddelde lopen door tot na een deel met een vinkje
+function groep(P,i){while(i>0&&!P.st[i-1].eind)i--;return i}
+const begin=(W,i)=>i?W[i-1]:{m:0,t:S.gt};
+// Ideale tijd in seconden voor deel j, als het totaal op m staat
+function ideaalDeel(P,W,j,m){
+  const x=P.st[j],b=begin(W,j).m,klaar=j<W.length,e=klaar?W[j].m:Infinity,af=Math.max(0,Math.min(e,m)-b);
+  if(x.d==null)return af/(x.v/3.6);
+  if(klaar)return x.d*(e>b?Math.min(1,af/(e-b)):1); // afgewerkt = volle opgelegde tijd
+  const len=x.km==null||x.v==null?0:x.km*1000-(P.aard==='stuk'?0:b);
+  return len>0?x.d*af/len:x.d; // afstand gekend: tijd op deze plaats; anders volle tijd (telt af)
+}
+// Som vanaf deel 'vanaf' tot en met het lopende deel
+function ideaal(P,W,m,vanaf){
+  let som=0;
+  for(let j=vanaf;j<=W.length;j++)som+=ideaalDeel(P,W,j,m);
+  return som;
+}
+// Totaal waarop het lopende stuk eindigt; null = onbekend of laatste stuk
+function grens(ookLaatste){
+  const i=S.w.length,x=S.proef.st[i],b=begin(S.w,i).m;
+  if(!x||x.km===null||!ookLaatste&&i>=S.proef.st.length-1)return null;
+  return Math.max(b,x.km*1000+(S.proef.aard==='stuk'?b:0));
+}
+// Tijdstip waarop de odo (recent) stand o bereikte, uit de laatste metingen; anders nu
+function tijdBij(o,nu){
+  for(let i=hist.length-1;i>0;i--){
+    const [t0,o0]=hist[i-1],[t1,o1]=hist[i];
+    if(o>=o0&&o<=o1&&o1>o0)return Math.min(nu,t0+(t1-t0)*(o-o0)/(o1-o0));
+  }
+  return nu;
+}
+// Automatisch overgaan bij een gekende afstand; teruggedraaid als je onder dat punt terugtelt of corrigeert
+function schakel(nu,a){
+  if(S.sys!=='gev'||!bezig())return;
+  let n=0,g;
+  while(S.w.at(-1)?.auto&&a<S.w.at(-1).m-20){S.w.pop();n++}
+  while((g=grens())!==null&&a>=g){const o=stand(nu)-(a-g)/S.k;S.w.push({m:g,t:Math.max(begin(S.w,S.w.length).t,tijdBij(o,nu)),o,auto:true});n++}
+  if(n){herstelbaar(false);keep();flitsStuk()}
+}
+function flitsStuk(){const r=$('blok');r.classList.remove('flits');void r.offsetWidth;r.classList.add('flits')}
+// Tekst van de regel, zo nodig iets kleiner zodat hij altijd op een lijn past
+let regelWas='';
+function pasRegel(t){
+  const e=$('gstuk'),sleutel=t+'|'+e.clientWidth+'|'+innerHeight;
+  if(sleutel===regelWas)return;
+  regelWas=sleutel;e.textContent=t;e.style.fontSize='';
+  const q=document.createRange();q.selectNodeContents(e);
+  const b=q.getBoundingClientRect().width,ruimte=e.clientWidth-8;
+  if(b>ruimte&&ruimte>0)e.style.fontSize=parseFloat(getComputedStyle(e).fontSize)*ruimte/b*.99+'px';
+}
+// Snelheid van een deel, of de opgelegde tijd als de afstand niet gekend is
+const tekstDeel=x=>x.v!=null?snelh(x.v):x.d<3600?tijd(x.d):Math.round(x.d/60)+'′';
+function stukRegel(a,P,W){
+  const n=P.st.length,i=W.length,loopt=bezig();
+  $('gstuk').hidden=loopt;$('blok').hidden=!loopt;
+  $('gwissel').hidden=!loopt||i>=n-1;
+  if(!loopt)return pasRegel(S.stop?.P?(P.naam?P.naam+' gestopt':'Gestopt')+': resultaat ›':n&&S.plan!==null?(P.naam?P.naam+': ':'')+'start vanzelf':n&&startuur(Date.now())!==null?(P.naam?P.naam+': ':'')+'tik op Start op tijd om te bevestigen':n?(P.naam?P.naam+': ':'')+n+(n>1?' delen':' deel')+', begint met '+tekstDeel(P.st[0])+(P.st[0].v==null?'':' km/h'):'Vul eerst je proeven in');
+  // Drie vaste blokken: dit deel, hoe ver nog (of al gereden als de afstand niet gekend is), volgend deel
+  const b=begin(W,i).m,g=grens(true),over=g!==null&&a>g; // over = voorbij het einde van het laatste deel
+  $('b1l').textContent='Deel '+(i+1)+'/'+n;$('b1').textContent=tekstDeel(P.st[i]);
+  let laat=false;
+  if(P.st[i].d!=null&&P.st[i].v!=null){
+    // Opgelegde tijd met gekende afstand: naast + en - ook een klok die aftelt
+    const gr=groep(P,i);let voor=0;for(let j=gr;j<i;j++)voor+=ideaalDeel(P,W,j,a);
+    const rest=Math.floor(voor+P.st[i].d)-Math.max(0,Math.floor((Date.now()-begin(W,gr).t)/1000)),q=Math.abs(rest);
+    laat=rest<0;$('b1l').textContent=(i+1)+'/'+n+' nog';$('b1').textContent=(laat?'−':'')+(q<3600?tijd(q):Math.floor(q/60)+'′');
+  }
+  $('b1').classList.toggle('laat',laat);
+  $('b2l').textContent=g===null?'gereden':over?'te ver':'over';const x=Math.max(0,g===null?a-b:over?a-g:g-a);
+  $('b2').textContent=x<1000?Math.ceil(x/10)*10:km(x);$('b2u').textContent=x<1000?'m':'km';
+  $('b3l').textContent=i<n-1&&P.st[i].eind?'daarna, op 0':'daarna';
+  $('b3').textContent=i<n-1?tekstDeel(P.st[i+1]):'Stop';
+  $('balk').hidden=g===null;
+  if(g!==null)$('vul').style.width=Math.min(100,Math.max(0,(a-b)/Math.max(1,g-b)*100))+'%';
+  $('blok').classList.toggle('dicht',g!==null&&g-a<300);
+  $('gwissel').classList.toggle('auto',g!==null);
+}
+let wt=0;
+$('gwissel').onpointerdown=()=>wt=Date.now();
+$('gwissel').onclick=()=>{
+  const nu=Date.now(),t=nu-wt<2000?wt:nu;
+  onthoud('Volgende annuleren');
+  S.w.push({m:Math.max(begin(S.w,S.w.length).m,totaal(t)),t,o:stand(t),auto:false});
+  keep();toon();flitsStuk();
+};
+$('gstuk').onclick=()=>S.stop?.P?resultaat(S.stop,S.gt,S.stop.P.naam):openLijst();
+$('gproef').onclick=()=>bezig()?openProef():openLijst();
+
+function resultaat(r,gt,naam){
+  // begin() rekent met S.gt: tijdelijk de start van deze proef gebruiken
+  const gtNu=S.gt;S.gt=gt;$('restitel').textContent='Resultaat '+(naam||'');
+  const {P,w,m,t}=r,rij=(n,v,afst,id,el,vet)=>{
+    const i=Math.floor(id),e=Math.floor(el),d=e-i;
+    return '<tr'+(vet?' class="vet"':'')+'><td>'+n+'</td><td>'+v+'</td><td>'+km(afst)+'</td><td>'+tijd(i)+'</td><td>'+tijd(e)+'</td><td>'+(d>0?'−':d<0?'+':'')+tijd(Math.abs(d))+'</td></tr>';
+  };
+  const groepen=P.st.slice(0,w.length).some(x=>x.eind);
+  const id=[],som=(a,b)=>id.slice(a,b).reduce((x,y)=>x+y,0);
+  let h='<tr><th>Deel</th><th>km/h</th><th>km</th><th>Ideaal</th><th>Gereden</th><th>+/−</th></tr>';
+  for(let j=0;j<=w.length;j++){
+    const b=begin(w,j),e=j<w.length?w[j]:{m,t},af=Math.max(0,e.m-b.m);
+    const x=P.st[j],idl=ideaalDeel(P,w,j,m);id.push(idl);
+    h+=rij(j+1,x.v==null?'tijd':snelh(x.v),af,idl,Math.max(0,e.t-b.t)/1000);
+    // Einde van een groep van meer delen: tussenstand
+    const g=groep(P,j);
+    if(groepen&&g<j&&(j===w.length||P.st[j].eind)){const q=begin(w,g);h+=rij((g+1)+'-'+(j+1),'',Math.max(0,e.m-q.m),som(g,j+1),(e.t-q.t)/1000,true)}
+  }
+  $('restabel').innerHTML=h+rij('Totaal','',m,som(0),(t-gt)/1000);
+  S.gt=gtNu;$('respaneel').hidden=false;
+}
+$('resdicht').onclick=()=>$('respaneel').hidden=true;
+
+// Proef invullen: D is het klad, pas bij Bewaren wordt het de proef
+let D=null,ED=0,naarLijst=false; // klad, nummer van de proef in het klad, en of we nadien naar de lijst gaan
+const klad=()=>bezig()&&ED===S.pi; // loopt de proef die je aanpast?
+// Knop die om bevestiging vraagt: tweede tik binnen 4 seconden voert uit
+function zeker(b,doe){
+  const t=b.textContent;let u=null;
+  const terug=()=>{clearTimeout(u);u=null;b.textContent=t;b.classList.remove('zeker')};
+  b.onclick=()=>{if(u){terug();doe()}else{b.textContent='Zeker? Tik nog eens';b.classList.add('zeker');u=setTimeout(terug,4000)}};
+}
+// ---- lijst met proeven van de dag ----
+const verschilR=k=>{let id=0;for(let j=0;j<=k.w.length;j++)id+=Math.floor(ideaalDeel(k.P,k.w,j,k.m)*10)/10;const d=Math.floor((k.t-k.gt)/1000)-Math.floor(id+.05);return (d>0?'−':d<0?'+':'')+tijd(Math.abs(d))};
+function toonLijst(){
+  const v=vast();
+  $('lijstuitleg').textContent=!S.proeven.length?'Vul hier alle proeven van de dag in. Onderweg kies je dan alleen nog welke aan de beurt is.':v?'Er loopt een proef of er is een start gepland. Je kunt nu geen andere kiezen.':'Tik op een proef om ze klaar te zetten.';
+  $('lijst').innerHTML=S.proeven.map((p,i)=>`<div class="proef${i===S.pi?' nu':''}"><button class="kiesp" data-k="${i}"${v?' disabled':''}><b></b><span></span></button><button data-e="${i}">Aanpassen</button>${p.klaar?`<button class="uitsl" data-u="${i}"></button>`:''}</div>`).join('');
+  S.proeven.forEach((p,i)=>{
+    const e=$('lijst').children[i],n=p.st.length;
+    e.querySelector('b').textContent=p.naam;
+    e.querySelector('span').textContent=(i===S.pi?'Klaargezet, ':'')+n+(n>1?' delen':' deel')+(p.start?', start '+p.start:'');
+    if(p.klaar)e.querySelector('.uitsl').textContent='Gereden: '+verschilR(p.klaar)+' ›';
+  });
+  $('lweg').hidden=v||!S.proeven.length;
+}
+function openLijst(){toonLijst();$('lijstpaneel').hidden=false;$('lijstpaneel').scrollTop=0}
+// Andere proef klaarzetten: vorig resultaat blijft in de lijst staan
+function zetKlaar(i){S.gt=null;S.stop=null;S.w=[];kies(i);keep();toon()}
+$('lijst').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k&&!vast()){herstelbaar(false);if(+b.dataset.k!==S.pi||S.stop)zetKlaar(+b.dataset.k);$('lijstpaneel').hidden=true}
+  if(b.dataset.e)openProef('',+b.dataset.e,true);
+  if(b.dataset.u){const p=S.proeven[+b.dataset.u];resultaat(p.klaar,p.klaar.gt,p.naam)}
+};
+$('lbij').onclick=()=>openProef('',S.proeven.length,true);
+$('ldicht').onclick=()=>$('lijstpaneel').hidden=true;
+zeker($('lweg'),()=>{if(vast())return;S.proeven=[];zetKlaar(0);herstelbaar(false);toonLijst()});
+
+const leegDeel=()=>({v:'',min:'',sec:'',km:'',opt:false,eind:false});
+const lees=x=>x.trim()?Number(x.trim().replace(',','.')):null;
+// Lengte in km van deel i in het klad; null = niet te bepalen
+function lengte(i){
+  const k=lees(D.st[i].km);
+  if(!(k>0))return null;
+  if(D.aard==='stuk'||!i)return k;
+  const v=lees(D.st[i-1].km);
+  return v>0&&k>v?k-v:null;
+}
+const duur=x=>{const m=x.min.trim()?+x.min:0,z=x.sec.trim()?+x.sec:0;return (x.min.trim()||x.sec.trim())&&Number.isInteger(m)&&Number.isInteger(z)&&m>=0&&z>=0&&z<60&&m*60+z>0?m*60+z:null};
+// Controle onder elk deel: de berekende snelheid of de berekende tijd
+function toonExtra(){
+  D.st.forEach((x,i)=>{
+    const l=lengte(i),d=duur(x),v=lees(x.v);
+    $('pc'+i).textContent=x.opt?d===null?'min en sec':l===null?'klok begint op '+tijd(d)+(i&&!D.st[i-1].eind?' + of − verschil van deel '+i:''):'= '+snelh(l/d*3600)+' km/h':l!==null&&v>0?'= '+tijd(Math.round(l/v*3600)):'';
+  });
+}
+function openProef(fout,nr=S.pi,lijst=false){
+  ED=Math.min(nr,S.proeven.length);naarLijst=lijst;
+  const p=S.proeven[ED]||{...GEEN(),naam:'Proef '+(ED+1),aard:S.proef.aard};
+  D={aard:p.aard,st:p.st.map(x=>({eind:!!x.eind,opt:x.d!=null,v:x.d!=null?'':getal(x.v),min:x.d!=null?String(Math.floor(x.d/60)):'',sec:x.d!=null?twee(x.d%60):'',km:x.km===null?'':getal(x.km)}))};
+  while(D.st.length<2)D.st.push(leegDeel());
+  $('ptitel').textContent=S.proeven[ED]?'Proef aanpassen':'Nieuwe proef';$('pnaam').value=p.naam;$('pstart').value=p.start||'';
+  $('pweg').hidden=!S.proeven[ED]||ED===S.pi&&vast();
+  $('pfout').textContent=typeof fout==='string'?fout:'';
+  toonProef();$('proefpaneel').hidden=false;$('proefpaneel').scrollTop=0;
+}
+// Begin van het lopende deel verschuiven: enkel na zelf tikken, en alleen als er iets te verschuiven valt
+function toonSchuif(){
+  const w=klad()?S.w.at(-1):null;
+  let v=false,l=false;
+  if(w&&!w.auto){v=w.m-begin(S.w,S.w.length-1).m>=1;l=totaal(Date.now())-w.m>=1}
+  $('schuif').hidden=!v&&!l;$('svroeg').disabled=!v;$('slaat').disabled=!l;
+  if(v||l)$('schuiftekst').textContent='Deel '+(S.w.length+1)+' begint nu op '+km(w.m)+' km. Verschuif dat punt:';
+}
+function toonProef(){
+  const loopt=klad(),nu=loopt?S.w.length:-1,l=D.st.length;
+  for(const b of $('aard').children){b.setAttribute('aria-pressed',b.dataset.v===D.aard);b.disabled=loopt}
+  $('kopkm').textContent=D.aard==='start'?'Tot km':'Lengte km';
+  const inp=(id,i,k,wat,extra='')=>`<input id="${id}${i}" data-i="${i}" data-k="${k}" autocomplete="off" aria-label="${wat} deel ${i+1}"${extra}${i<nu?' disabled':''}>`,cijf=' inputmode="numeric" maxlength="3"';
+  $('stukken').innerHTML=D.st.map((x,i)=>`<div class="stuk${i===nu?' nu':''}"><span>${i+1}</span>${x.opt?`<div class="duur">${inp('pm',i,'min','Minuten',cijf+' placeholder="min"')}${inp('ps',i,'sec','Seconden',cijf+' placeholder="sec"')}</div>`:inp('pv',i,'v','Snelheid',' inputmode="decimal" placeholder="km/h"')}${inp('pk',i,'km','Afstand',` inputmode="decimal" placeholder="${i===l-1?'tot Stop':'Volgende'}"`)}${i<l-1?`<input type="checkbox" id="pn${i}" data-i="${i}" aria-label="Na deel ${i+1} opnieuw op 0"${x.eind?' checked':''}${i<nu?' disabled':''}>`:'<span class="geen">–</span>'}<button class="x" data-x="${i}" aria-label="Deel ${i+1} verwijderen"${i<=nu||l<2?' disabled':''}>×</button><div class="extra"><button data-o="${i}"${i<nu?' disabled':''}>${x.opt?'Snelheid opgeven':'Tijd opgeven'}</button><span id="pc${i}"></span></div></div>`).join('');
+  D.st.forEach((x,i)=>{for(const [id,k] of x.opt?[['pm','min'],['ps','sec'],['pk','km']]:[['pv','v'],['pk','km']])$(id+i).value=x[k]});
+  toonExtra();
+  $('pleeg').hidden=loopt;
+  toonSchuif();
+}
+$('stukken').oninput=e=>{$('pfout').textContent='';const x=D.st[e.target.dataset.i];if(e.target.type==='checkbox'){x.eind=e.target.checked;toonExtra()}else x[e.target.dataset.k]=e.target.value;toonExtra()};
+$('stukken').onclick=e=>{
+  const b=e.target.closest('.x'),o=e.target.closest('[data-o]');
+  if(b){D.st.splice(+b.dataset.x,1);toonProef()}
+  if(o){const i=+o.dataset.o;D.st[i].opt=!D.st[i].opt;toonProef();$((D.st[i].opt?'pm':'pv')+i).focus()}
+};
+$('pbij').onclick=()=>{D.st.push(leegDeel());toonProef();$('pv'+(D.st.length-1)).focus()};
+$('pleeg').onclick=()=>{D.st=[leegDeel(),leegDeel()];toonProef()};
+$('aard').onclick=e=>{const b=e.target.closest('button');if(b){D.aard=b.dataset.v;toonProef()}};
+function sluitProef(){document.activeElement?.blur();$('proefpaneel').hidden=true;if(naarLijst)toonLijst()}
+$('pdicht').onclick=sluitProef;
+zeker($('pweg'),()=>{
+  if(ED===S.pi&&vast())return;
+  const zelf=ED===S.pi;S.proeven.splice(ED,1);
+  if(zelf)zetKlaar(S.pi);else{if(ED<S.pi)S.pi--;kies(S.pi);keep()}
+  herstelbaar(false);sluitProef();toon();
+});
+$('pok').onclick=()=>{
+  const st=[];let vorig=0;
+  const mis=t=>{$('pfout').textContent=t};
+  for(const [i,x] of D.st.entries()){
+    if(!(x.opt?x.min+x.sec:x.v).trim()&&!x.km.trim()&&i>S.w.length*(klad()?1:0))continue; // lege rij
+    const k=lees(x.km),l=lengte(i),d=x.opt?duur(x):null,v=x.opt?l===null?null:l/d*3600:lees(x.v);
+    if(x.opt&&d===null)return mis('Deel '+(i+1)+': vul minuten en seconden in, met seconden van 0 tot 59.');
+    if(x.opt&&v!==null&&!(v>=5&&v<=200))return mis('Deel '+(i+1)+': deze tijd geeft '+snelh(v)+' km/h. Kijk afstand en tijd na.');
+    if(!x.opt&&!(v>=5&&v<=200))return mis('Deel '+(i+1)+': vul een snelheid in tussen 5 en 200.');
+    if(k!==null&&!(k>0&&k<1000))return mis('Deel '+(i+1)+': de afstand klopt niet. Laat ze leeg als je ze niet kent.');
+    if(k!==null&&D.aard==='start'){
+      if(k<=vorig)return mis('Deel '+(i+1)+': "tot km" moet groter zijn dan bij het vorige deel ('+getal(vorig)+').');
+      vorig=k;
+    }
+    st.push({v,d,km:k,eind:!!x.eind});
+  }
+  if(!st.length)return mis('Vul minstens één snelheid in.');
+  const oud=S.proeven[ED];
+  S.proeven[ED]={naam:$('pnaam').value.trim()||'Proef '+(ED+1),start:$('pstart').value,aard:D.aard,st,...(oud?.klaar?{klaar:oud.klaar}:{})};
+  kies(S.pi);keep();sluitProef();toon();
+};
+// Laatste wisselpunt verschuiven; het tijdstip komt uit het gereden spoor
+$('schuif').onclick=e=>{
+  const b=e.target.closest('button'),w=S.w.at(-1);if(!b||!w)return;
+  const nu=Date.now(),onder=begin(S.w,S.w.length-1),m=Math.min(totaal(nu),Math.max(onder.m,w.m+ +b.dataset.d)),o=w.o+(m-w.m)/S.k;
+  let p=null,q=null;
+  for(const x of S.sp){if(x[0]<=o)p=x;else{q=x;break}}
+  q??=[stand(nu),nu];p??=[Math.min(o,S.sp[0]?.[0]??o),onder.t];
+  const t=q[0]>p[0]?p[1]+(q[1]-p[1])*Math.min(1,(o-p[0])/(q[0]-p[0])):p[1];
+  w.t=Math.min(nu,Math.max(onder.t,t));w.m=m;w.o=o;
+  herstelbaar(false);keep();toonProef();toon();
+};
+
+// Keuze van het systeem
+const NAAM={bas:'Basis',een:'Eenvoudig',gev:'Gevorderd'};
+const UITLEG={bas:'Alleen klok, totaal, interval, snelheid en gemiddelde. Het gemiddelde begint bij je vertrek, nadat je het totaal op nul zette.',
+  een:'Met de knop Snelheid geef je het te halen gemiddelde in. Start nu of Start op tijd zet het totaal op nul en begint de ideale tijd te tellen, tot je op Stop tikt.',
+  gev:'Voor proeven met verschillende gemiddelde snelheden. Met de knop Proef vul je alle proeven van de dag vooraf in, elk met hun delen. De app schakelt over op de juiste afstand, of als jij op Volgende tikt.'};
+const vast=()=>bezig()||S.plan!==null;
+function toonSys(){
+  for(const b of document.querySelectorAll('.sys button')){b.setAttribute('aria-pressed',b.dataset.s===S.sys);b.disabled=vast()}
+  for(const p of document.querySelectorAll('.sysuitleg'))p.textContent=vast()?'Er loopt een proef. Stop die eerst om van modus te veranderen.':UITLEG[S.sys];
+}
+for(const v of document.querySelectorAll('.sys'))v.onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.dataset.s===S.sys||vast())return;
+  S.sys=b.dataset.s;S.gt=null;S.stop=null;S.w=[];herstelbaar(false);keep();toonSys();toonInst();toon();
+};
+
+// --- instellingen ---
+// Verschil met de officiële klok als tekst: +12 s, of met tiende: +12,3 s
+function versch(tiende){
+  const x=Math.abs(S.off)/1000,t=x>=60?tijd(Math.round(x)):nl(x,tiende&&x%1?1:0)+' s';
+  return (S.off<0?'−':'+')+t;
+}
+function toonInst(){
+  const v=vast();
+  $('slot').hidden=!v;
+  for(const i of ['kuur','ksec','koz','kmin','kplus','knul','ijk'])$(i).disabled=v;
+  if(!S.off)$('knul').disabled=true;
+  $('overzicht').textContent='Klok '+(S.off?versch(true):'zoals toestel')+', ijking '+nl(S.k,4)+', '+NAAM[S.sys];
+  $('kstand').textContent=S.off?'Loopt '+versch(true).slice(1)+(S.off>0?' voor':' achter')+' op de klok van dit toestel.':'Gelijk met de klok van dit toestel.';
+  $('infac').textContent=nl(S.k,4);
+  for(const b of $('marge').children)b.setAttribute('aria-pressed',+b.dataset.m===S.marge);
+  for(const b of $('balk2').children)b.setAttribute('aria-pressed',+b.dataset.m===S.balk);
+  toonSys();kozTekst();
+}
+const kozUur=()=>{const z=$('ksec').value.trim()||'0';return $('kuur').value&&/^\d{1,2}$/.test(z)&&+z<60?$('kuur').value+':'+twee(+z):null};
+function kozTekst(){const u=kozUur();$('koz').textContent=u?'Tik zodra de officiële klok '+u+' toont':'Vul eerst een uur in'}
+$('kuur').oninput=$('ksec').oninput=()=>{$('kfout').textContent='';kozTekst()};
+$('inst').onclick=()=>{
+  const u=new Date(Math.ceil((Date.now()+S.off+20000)/60000)*60000);
+  $('kuur').value=twee(u.getHours())+':'+twee(u.getMinutes());$('ksec').value='00';
+  $('kfout').textContent='';toonInst();$('inpaneel').hidden=false;$('inpaneel').scrollTop=0;
+};
+$('indicht').onclick=()=>$('inpaneel').hidden=true;
+let kt=0;
+$('koz').onpointerdown=()=>kt=Date.now();
+$('koz').onclick=()=>{
+  const u=kozUur(),nu=Date.now()-kt<2000?kt:Date.now();
+  if(!u||vast())return;
+  const d=new Date(nu),[h,m,z]=u.split(':').map(Number);d.setHours(h,m,z,0);
+  let v=d-nu;if(v>432e5)v-=864e5;if(v<-432e5)v+=864e5; // rond middernacht
+  zetKlok(Math.round(v/100)*100);
+  $('kfout').textContent=Math.abs(S.off)>=600000?'Let op: dat is een groot verschil. Kijk na of het uur klopt.':'';
+};
+function zetKlok(v){S.off=v;keep();toonInst();toon()}
+$('kmin').onclick=()=>zetKlok(S.off-1000);
+$('kplus').onclick=()=>zetKlok(S.off+1000);
+$('knul').onclick=()=>{$('kfout').textContent='';zetKlok(0)};
+$('marge').onclick=e=>{const b=e.target.closest('button');if(b){S.marge=+b.dataset.m;keep();toonInst();toon()}};
+$('balk2').onclick=e=>{const b=e.target.closest('button');if(b){S.balk=+b.dataset.m;keep();toonInst();toon()}};
+
+// --- totaal corrigeren ---
+document.querySelector('.kor').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const t=Date.now(),nu=totaal(t);
+  S.tc+=Math.max(-nu,+b.dataset.m); // nooit onder nul
+  herstelbaar(false);keep();toon();
+};
+$('keer').onclick=()=>{
+  const t=Date.now(),m=totaal(t);
+  S.tb=(m-S.tc)/S.k;S.ts=stand(t);S.dir=-S.dir;S.vers=false;
+  herstelbaar(false);keep();toon();
+};
+
+// --- gemiddelde starten ---
+// t = startuur, nu = moment waarop het totaal op nul gaat (later dan t als je te laat aan de start komt)
+function startGem(t,nu=t){totNul(nu);S.tn=t;S.wacht=false;S.gt=t;S.stop=null;S.vers=nu===t;S.plan=null;S.w=[];S.sp=[];keep()}
+const leeg=()=>S.sys==='gev'&&!S.proef.st.length;
+const bezig=()=>S.gt!==null&&S.stop===null&&S.plan===null;
+$('gstart').onclick=()=>{
+  const t=Date.now();
+  if(leeg()&&!bezig())return openProef('Vul eerst een proef in.');
+  if(bezig()){
+    onthoud('Stop annuleren');S.stop={t,m:totaal(t),doel:S.doel};
+    if(S.sys==='gev')Object.assign(S.stop,{P:JSON.parse(JSON.stringify(S.proef)),w:S.w.map(x=>({...x}))}),S.proef.klaar={...S.stop,gt:S.gt};
+    keep();
+  }
+  else{onthoud('Start annuleren');startGem(t)}
+  toon();
+};
+// Resultaat van de vorige proef wissen; totaal, gemiddelde en doel blijven
+const volgende=()=>S.sys==='gev'&&S.pi+1<S.proeven.length;
+$('gnul').onclick=()=>{onthoud('Tijden herstellen');if(volgende())zetKlaar(S.pi+1);else zetKlaar(S.pi)};
+const twee=x=>String(x).padStart(2,'0');
+const klok=t=>{const u=new Date(t+S.off); // toont altijd de officiële tijd
+  return[u.getHours(),u.getMinutes(),u.getSeconds()].map(twee).join(':')};
+$('gtijd').onclick=()=>{
+  if(leeg())return openProef('Vul eerst een proef in.');
+  const vs=S.sys==='gev'&&S.proef.start?S.proef.start.split(':').map(Number):null; // startuur uit de proef
+  const u=new Date(S.plan!==null?S.plan+S.off:vs?new Date(Date.now()+S.off).setHours(vs[0],vs[1],0,0):Math.ceil((Date.now()+S.off+30000)/60000)*60000);
+  $('uur').value=twee(u.getHours())+':'+twee(u.getMinutes());$('sec').value=twee(u.getSeconds());
+  $('tijdfout').textContent='';waarschuw(null);$('planweg').hidden=S.plan===null;$('tijdpaneel').hidden=false;
+};
+$('tijddicht').onclick=()=>$('tijdpaneel').hidden=true;
+$('planweg').onclick=()=>{S.plan=null;keep();$('tijdpaneel').hidden=true};
+$('plan').onclick=()=>{
+  const [h,m]=$('uur').value.split(':').map(Number),z=$('sec').value.trim()||'0',nu=Date.now()+S.off;
+  if(!$('uur').value||!/^\d{1,2}$/.test(z)||+z>59)return $('tijdfout').textContent='Vul een geldig uur in, met seconden van 0 tot 59.';
+  const u=new Date(nu);u.setHours(h,m,+z,0);
+  // Kort na middernacht ingesteld voor middernacht: volgende dag
+  if(nu-u>432e5)u.setDate(u.getDate()+1);
+  $('tijdfout').textContent='';
+  if(u<=nu)return waarschuw(+u-S.off);
+  S.plan=+u-S.off;keep();$('tijdpaneel').hidden=true;toon();
+};
+
+// Startuur al voorbij: eerst laten bevestigen
+let laat=null;
+function waarschuw(t){
+  laat=t;$('voorbij').hidden=t===null;$('plan').hidden=t!==null;
+  if(t===null)return;
+  document.activeElement?.blur();
+  const d=tijd(Math.floor((Date.now()-t)/1000));
+  $('voorbijtekst').textContent='Let op: '+klok(t)+' is al '+d+' voorbij. Is dit het juiste startuur? Je begint dan met '+d+' achterstand en 0 km op het totaal.';
+  $('laat').textContent='Ja, start vanaf '+klok(t);
+  $('laat').scrollIntoView({block:'center'});
+}
+$('laat').onclick=()=>{const t=laat;onthoud('Start annuleren');startGem(t,Date.now());$('tijdpaneel').hidden=true;toon()};
+$('morgen').onclick=()=>{const u=new Date(laat);u.setDate(u.getDate()+1);S.plan=+u;keep();$('tijdpaneel').hidden=true;toon()};
+$('anders').onclick=()=>{waarschuw(null);$('uur').focus()};
+$('uur').oninput=$('sec').oninput=()=>{if(laat!==null)waarschuw(null)};
+
+const HOUD=1500; // zo lang drukken zet het totaal op nul
+const pad=$('pad');let druk=null;
+// Interval op nul: tik op klok, een veld met cijfers of de tijden boven de knoppen. Tijdens een proef ook op de regel met het stuk.
+// Het totaalscherm opent alleen met de knop ›, zodat een hobbel geen menu opent.
+$('app').addEventListener('pointerdown',e=>{
+  if(druk||e.button)return;
+  const regel=e.target.closest('#blok');
+  if(e.target.closest('button'))return;
+  if(!regel&&!pad.contains(e.target)&&!e.target.closest('#klok')&&!(e.target.closest('#r-gem')&&e.clientY<=document.querySelector('.afw').getBoundingClientRect().bottom))return;
+  e.preventDefault();
+  // Het moment van aanraken telt, niet dat van loslaten
+  const t=Date.now();
+  druk={id:e.pointerId,t,timer:setTimeout(()=>{druk=null;reset('tot',t)},HOUD)};
+});
+addEventListener('pointerup',e=>{
+  if(druk?.id!==e.pointerId)return;
+  const d=druk;clearTimeout(d.timer);druk=null;
+  reset('int',d.t);
+});
+addEventListener('pointercancel',e=>{if(druk?.id===e.pointerId){clearTimeout(druk.timer);druk=null}});
+$('meer').onclick=()=>$('totpaneel').hidden=false;
+$('totdicht').onclick=()=>$('totpaneel').hidden=true;
+$('totnul').onclick=()=>{const t=Date.now();$('totpaneel').hidden=true;reset('tot',t)};
+document.addEventListener('touchstart',()=>{},{passive:true});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// --- scherm ---
+// Afkappen op 10 m, zoals een mechanische teller
+const km=m=>{const h=Math.floor(Math.max(0,m)/10+1e-6)/100;return nl(h,h<1000?2:1)};
+// Eerste 3 seconden: streepje. Boven 150 km/h, bv. vlak na een grote correctie: vast '+150'
+const gem=(m,t,nu)=>{const v=m/(nu-t)*3600;return t&&nu-t>=3000?(v>150?'+150':nl(v,1)):'–'};
+function toon(){
+  const nu=Date.now();
+  if(S.plan!==null&&nu>=S.plan){startGem(S.plan);herstelbaar(false)}
+  const s=stand(nu);
+  $('kt').textContent=$('offi').textContent=klok(nu);$('kc').textContent=S.off?versch(false):'';
+  const i=Math.max(0,s-S.i0)*S.k,a=totaal(nu);
+  $('tpstand').textContent=km(a);
+  $('tplab').textContent=$('tlab').textContent=S.dir<0?'Totaal telt terug':'Totaal';
+  // Vanaf een halve seconde drukken: tonen dat het totaal op nul gaat
+  const h=druk?nu-druk.t:0;
+  $('houd').style.width=h>500?Math.min(100,(h-400)/(HOUD-400)*100)+'%':0;
+  if(h>500)$('tlab').textContent='Blijf drukken: totaal op nul';
+  $('r-tot').classList.toggle('achter',S.dir<0);
+  $('keer').firstElementChild.textContent=S.dir<0?'→':'←';$('keer').lastElementChild.textContent=S.dir<0?'Vooruit':'Terug';
+  $('keer').setAttribute('aria-label',S.dir<0?'Totaal vooruit laten tellen':'Totaal laten terugtellen');
+  $('int').textContent=km(i);$('tot').textContent=km(a);
+  schakel(nu,a);
+  // Gevorderd: gemiddelde over het lopende stuk; anders over het totaal
+  const nr=S.w.length,gr=S.sys==='gev'&&bezig()?groep(S.proef,nr):-1,st=gr<0?null:begin(S.w,gr);
+  $('glab').textContent=st?'Gemiddeld deel '+(gr<nr?(gr+1)+'-':'')+(nr+1):'Gemiddeld';
+  $('gtot').textContent=st?gem(Math.max(0,a-st.m),st.t,nu):S.wacht?'–':gem(Math.max(0,a-S.a0),S.tn,nu);
+  vergelijk(nu,a);if(!$('proefpaneel').hidden)toonSchuif();
+  const oud=!S.fix||nu-S.fix.t>5000;
+  $('snel').textContent=oud||watch===null?'–':nl(S.fix.v*S.k*3.6,0);
+  const slecht=oud||acc===null||!!fout||acc>50;
+  $('gps').className=slecht&&watch!==null?'fout':'';
+  $('gps').textContent=watch===null?'GPS staat uit':fout||(acc>50?'GPS te onnauwkeurig':oud||acc===null?'Wachten op GPS':'GPS ± '+nl(acc,0)+' m');
+}
+setInterval(toon,100);
+
+// --- ijken ---
+let meet=0;
+const fac=()=>$('factor').textContent=nl(S.k,4);
+function ijkMeld(t,soort){$('ijkfout').textContent=t;$('ijkfout').className=soort}
+function toonIjk(){$('gemeten').textContent=nl(meet*S.k/1000,3)+' km';fac();$('een').disabled=S.k===1}
+// Geeft de nieuwe factor, of een tekst als het niet kan
+function nieuweFactor(){
+  if(meet<1000)return 'Er is nog maar '+nl(Math.max(0,meet*S.k/1000),2)+' km gemeten sinds het totaal op nul stond. Rij minstens 1 km, anders is de factor te onnauwkeurig.';
+  const t=$('echt').value.trim();if(!t)return '';
+  const e=Number(t.replace(',','.'))*1000,k=e/meet;
+  if(!(e>0))return 'Vul een afstand in, bijvoorbeeld 5,25.';
+  if(k<.9||k>1.1)return 'Dit wijkt meer dan 10% af van wat de app gemeten heeft. Kijk de afstand na.';
+  return k;
+}
+const verschil=(van,naar)=>'Factor '+nl(van,4)+' wordt '+nl(naar,4)+'. De gemeten afstand gaat van '+nl(meet*van/1000,3)+' naar '+nl(meet*naar/1000,3)+' km.';
+$('echt').oninput=()=>{const k=nieuweFactor();if(typeof k==='number')ijkMeld(verschil(S.k,k),'');else ijkMeld(k,'mis')};
+$('ijk').onclick=()=>{meet=ruw(Date.now());$('echt').value='';toonIjk();const k=nieuweFactor();ijkMeld(k,'mis');$('paneel').hidden=false;$('paneel').scrollTop=0};
+$('dicht').onclick=()=>$('paneel').hidden=true;
+function zetFactor(k){
+  const t='Aangepast. '+verschil(S.k,k);
+  document.activeElement?.blur();
+  S.k=k;keep();toonIjk();toonInst();toon();$('echt').value='';ijkMeld(t,'goed');$('ijkfout').scrollIntoView({block:'center'});
+}
+$('een').onclick=()=>zetFactor(1);
+$('pas').onclick=()=>{const k=nieuweFactor();if(typeof k==='number')zetFactor(k);else ijkMeld(k||'Vul eerst de echte afstand in, bijvoorbeeld 5,25.','mis')};
+$('aan').onclick=start;
+toonSys();
+// sw.js bewaart de app op het toestel, zodat hij ook zonder internet start
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+toon();
+}
+</script>
+</body>
+</html>
