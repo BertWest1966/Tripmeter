@@ -129,7 +129,8 @@ button:active:not(:disabled){scale:.95;filter:brightness(1.7) contrast(.85)}
 .duur{display:grid;grid-template-columns:1fr 1fr;gap:4px}.stuk .duur input{padding:0 2px;text-align:center}
 .extra{grid-column:2/-1;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:400;color:#fff}
 .extra span{line-height:1.2}
-.extra button{min-height:38px;padding:0 10px;font-size:14px;flex:none}
+.extra button{min-height:38px;padding:0 9px;font-size:14px;flex:none}.extra .over{margin-left:auto}.extra:has(.over:not([hidden])){flex-wrap:wrap;row-gap:6px}.extra:has(.over:not([hidden])) span{white-space:nowrap}.extra .over.aan{background:#0b4f9e}
+@media(max-width:380px){.extra{gap:6px}.extra button{padding:0 6px;font-size:13px}.extra span{font-size:13px}}
 .stuk.kop{font-size:14px;font-weight:600;margin-bottom:4px}
 .stuk .x{padding:0;font-size:22px}
 .stuk.nu{font-weight:800;color:var(--geel)}
@@ -239,8 +240,6 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
   <div class="tijd"><div><label for="pnaam">Naam</label><input id="pnaam" maxlength="20" autocomplete="off"></div><div><label for="pstart">Startuur</label><input id="pstart" type="time"></div></div>
   <label>Afstanden</label>
   <div class="kies" id="aard"><button data-v="start">Km vanaf de start</button><button data-v="stuk">Lengte per deel</button></div>
-  <label>Naar volgend deel</label>
-  <div class="kies" id="overgang"><button data-v="">Met de knop</button><button data-v="1">Automatisch</button></div>
   <div class="stuk kop"><span></span><span>Snelheid of tijd</span><span id="kopkm"></span><span>Reset</span><span></span></div>
   <div id="stukken"></div>
   <button class="rest" id="pbij">+ Deel toevoegen</button>
@@ -250,8 +249,8 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
   <button class="rest" id="pleeg">Delen wissen</button>
   <button class="rest" id="pweg">Proef verwijderen</button>
   <p><strong>Reset:</strong> vink aan als tijd en gemiddelde aan het einde van dat deel op 0 gaan. Het volgende deel begint dan opnieuw. Zonder vinkje lopen ze door.</p>
-  <p><strong>Naar volgend deel met de knop:</strong> tik op Volgende op het punt zelf, bijvoorbeeld aan het bord. Heb je de afstand ingevuld, dan springt het totaal bij die tik mee naar die afstand. Een kleine fout, zoals 50 m omrijden, is dan meteen weg. Is het verschil groter dan 300 m, of dan een vierde van het deel, dan blijft het totaal staan.</p>
-  <p><strong>Automatisch:</strong> de app gaat zelf over op de ingevulde afstand. Delen zonder afstand gaan altijd met de knop. Het laatste deel loopt tot Stop.</p>
+  <p><strong>Volgende: knop.</strong> Vul je een afstand in, dan kies je bij dat deel hoe het eindigt. Tik op de knop om te wisselen. Met de knop tik je onderweg zelf op Volgende, op het punt zelf, bijvoorbeeld aan het bord. Heb je de afstand ingevuld, dan springt het totaal bij die tik mee naar die afstand. Een kleine fout, zoals 50 m omrijden, is dan meteen weg. Is het verschil groter dan 300 m, of dan een vierde van het deel, dan blijft het totaal staan.</p>
+  <p><strong>Volgende: auto.</strong> De app gaat zelf over op de ingevulde afstand. Tikken op Volgende kan ook dan nog. Delen zonder afstand gaan altijd met de knop. Het laatste deel loopt tot Stop.</p>
   <p><strong>Opgelegde tijd:</strong> tik op Tijd opgeven en vul minuten en seconden in. Is de afstand ook ingevuld, dan zie je overal hoeveel je voor of achter ligt, plus een klok die aftelt. Is ze niet gekend, dan zie je alleen de klok die aftelt. Met Reset bij het vorige deel begint die op de volle tijd, zonder Reset gaat je achterstand eraf en komt je voorsprong erbij.</p>
 </div></div>
 <div class="vol" id="respaneel" hidden><div>
@@ -345,7 +344,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='1.8 (29 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='1.9 (29 december 2026)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -355,7 +354,7 @@ const KEY='tripmeter';
 // tn = tijdstip waarop het totaal op nul stond; gemiddelde = totaal / tijd sinds tn
 // gt = start van de tijdcontrole (ideale tijd); vers = startstand nog te verfijnen; plan = geplande start
 // stop = {t, m, doel}: resultaat waarop de tijdcontrole gestopt is; totaal en gemiddelde lopen door
-// sys = 'bas', 'een' of 'gev'. Gevorderd: proef.st = stukken {v: km/h, km: afstand of null}; proef.aard = 'start' of 'stuk'; st.d = opgelegde tijd in seconden of null (v is dan berekend, of null zonder afstand); proef.auto = vanzelf naar het volgende deel op de ingevulde afstand (anders enkel met de knop); st.eind = na dat deel beginnen tijd en gemiddelde opnieuw op 0
+// sys = 'bas', 'een' of 'gev'. Gevorderd: proef.st = stukken {v: km/h, km: afstand of null}; proef.aard = 'start' of 'stuk'; st.d = opgelegde tijd in seconden of null (v is dan berekend, of null zonder afstand); st.auto = na dat deel vanzelf verder op de ingevulde afstand (anders enkel met de knop); st.eind = na dat deel beginnen tijd en gemiddelde opnieuw op 0
 // w = gemaakte wissels {m: totaal, t: tijdstip, o: odo, auto, gelijk: totaal bij de tik gelijkgezet met de ingevulde afstand}; w.length is dus het nummer van het lopende stuk (vanaf 0)
 // sp = spoor [odo, tijdstip] om de 25 m, om een wisselpunt achteraf te kunnen verschuiven
 // off = officiële klok min klok van het toestel (ms); alle tijdstippen in S zijn die van het toestel; marge = seconden tot rood; balk = seconden waarbij een helft van de tijdbalk vol is
@@ -382,6 +381,7 @@ try{
 }catch{}
 const GEEN=()=>({naam:'',start:'',aard:'start',st:[]});
 function kies(i){S.pi=Math.max(0,Math.min(i,S.proeven.length-1));S.proef=S.proeven[S.pi]||GEEN()}
+for(const p of S.proeven)if(p.auto!==undefined){if(p.auto)for(const x of p.st)x.auto=true;delete p.auto} // versie 1.8: keuze per proef
 kies(S.pi);
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const nl=(n,d)=>n.toLocaleString('nl-BE',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
@@ -605,12 +605,12 @@ function tijdBij(o,nu){
   }
   return nu;
 }
-// Automatisch overgaan bij een gekende afstand, enkel als de proef zo ingesteld is; teruggedraaid als je onder dat punt terugtelt of corrigeert
+// Automatisch overgaan bij een gekende afstand, enkel als dat deel zo ingesteld is; teruggedraaid als je onder dat punt terugtelt of corrigeert
 function schakel(nu,a){
-  if(S.sys!=='gev'||!bezig()||!S.proef.auto)return;
+  if(S.sys!=='gev'||!bezig())return;
   let n=0,g;
   while(S.w.at(-1)?.auto&&a<S.w.at(-1).m-20){S.w.pop();n++}
-  while((g=grens())!==null&&a>=g){const o=stand(nu)-(a-g)/S.k;S.w.push({m:g,t:Math.max(begin(S.w,S.w.length).t,tijdBij(o,nu)),o,auto:true});n++}
+  while(S.proef.st[S.w.length]?.auto&&(g=grens())!==null&&a>=g){const o=stand(nu)-(a-g)/S.k;S.w.push({m:g,t:Math.max(begin(S.w,S.w.length).t,tijdBij(o,nu)),o,auto:true});n++}
   if(n){herstelbaar(false);keep();flitsStuk()}
 }
 function flitsStuk(){const r=$('blok');r.classList.remove('flits');void r.offsetWidth;r.classList.add('flits')}
@@ -649,7 +649,7 @@ function stukRegel(a,P,W){
   $('balk').hidden=g===null;
   if(g!==null)$('vul').style.width=Math.min(100,Math.max(0,(a-b)/Math.max(1,g-b)*100))+'%';
   $('blok').classList.toggle('dicht',g!==null&&g-a<300);
-  $('gwissel').classList.toggle('auto',g!==null&&!!P.auto);
+  const vz=g!==null&&!!P.st[i].auto;$('gwissel').classList.toggle('auto',vz);$('gwissel').textContent=vz?'Volgende (auto)':'Volgende';
 }
 let wt=0;
 $('gwissel').onpointerdown=()=>wt=Date.now();
@@ -726,7 +726,7 @@ $('lbij').onclick=()=>openProef('',S.proeven.length,true);
 $('ldicht').onclick=()=>$('lijstpaneel').hidden=true;
 zeker($('lweg'),()=>{if(vast())return;S.proeven=[];zetKlaar(0);herstelbaar(false);toonLijst()});
 
-const leegDeel=()=>({v:'',min:'',sec:'',km:'',opt:false,eind:false});
+const leegDeel=()=>({v:'',min:'',sec:'',km:'',opt:false,eind:false,auto:false});
 const lees=x=>x.trim()?Number(x.trim().replace(',','.')):null;
 // Lengte in km van deel i in het klad; null = niet te bepalen
 function lengte(i){
@@ -740,14 +740,16 @@ const duur=x=>{const m=x.min.trim()?+x.min:0,z=x.sec.trim()?+x.sec:0;return (x.m
 // Controle onder elk deel: de berekende snelheid of de berekende tijd
 function toonExtra(){
   D.st.forEach((x,i)=>{
-    const l=lengte(i),d=duur(x),v=lees(x.v);
+    const l=lengte(i),d=duur(x),v=lees(x.v),a=$('pa'+i);
+    // Keuze hoe dit deel eindigt: enkel zinvol met een afstand, en niet bij het laatste deel
+    a.hidden=i===D.st.length-1||!(lees(x.km)>0);a.classList.toggle('aan',x.auto);a.textContent=x.auto?'Volgende: auto':'Volgende: knop';
     $('pc'+i).textContent=x.opt?d===null?'min en sec':l===null?'klok begint op '+tijd(d)+(i&&!D.st[i-1].eind?' + of − verschil van deel '+i:''):'= '+snelh(l/d*3600)+' km/h':l!==null&&v>0?'= '+tijd(Math.round(l/v*3600)):'';
   });
 }
 function openProef(fout,nr=S.pi,lijst=false){
   ED=Math.min(nr,S.proeven.length);naarLijst=lijst;
   const p=S.proeven[ED]||{...GEEN(),naam:'Proef '+(ED+1),aard:S.proef.aard};
-  D={aard:p.aard,auto:!!p.auto,st:p.st.map(x=>({eind:!!x.eind,opt:x.d!=null,v:x.d!=null?'':getal(x.v),min:x.d!=null?String(Math.floor(x.d/60)):'',sec:x.d!=null?twee(x.d%60):'',km:x.km===null?'':getal(x.km)}))};
+  D={aard:p.aard,st:p.st.map(x=>({eind:!!x.eind,auto:!!x.auto,opt:x.d!=null,v:x.d!=null?'':getal(x.v),min:x.d!=null?String(Math.floor(x.d/60)):'',sec:x.d!=null?twee(x.d%60):'',km:x.km===null?'':getal(x.km)}))};
   while(D.st.length<2)D.st.push(leegDeel());
   $('ptitel').textContent=S.proeven[ED]?'Proef aanpassen':'Nieuwe proef';$('pnaam').value=p.naam;$('pstart').value=p.start||'';
   $('pweg').hidden=!S.proeven[ED]||ED===S.pi&&vast();
@@ -765,10 +767,9 @@ function toonSchuif(){
 function toonProef(){
   const loopt=klad(),nu=loopt?S.w.length:-1,l=D.st.length;
   for(const b of $('aard').children){b.setAttribute('aria-pressed',b.dataset.v===D.aard);b.disabled=loopt}
-  for(const b of $('overgang').children)b.setAttribute('aria-pressed',!!b.dataset.v===D.auto);
   $('kopkm').textContent=D.aard==='start'?'Tot km':'Lengte km';
   const inp=(id,i,k,wat,extra='')=>`<input id="${id}${i}" data-i="${i}" data-k="${k}" autocomplete="off" aria-label="${wat} deel ${i+1}"${extra}${i<nu?' disabled':''}>`,cijf=' inputmode="numeric" maxlength="3"';
-  $('stukken').innerHTML=D.st.map((x,i)=>`<div class="stuk${i===nu?' nu':''}"><span>${i+1}</span>${x.opt?`<div class="duur">${inp('pm',i,'min','Minuten',cijf+' placeholder="min"')}${inp('ps',i,'sec','Seconden',cijf+' placeholder="sec"')}</div>`:inp('pv',i,'v','Snelheid',' inputmode="decimal" placeholder="km/h"')}${inp('pk',i,'km','Afstand',` inputmode="decimal" placeholder="${i===l-1?'tot Stop':'Volgende'}"`)}${i<l-1?`<input type="checkbox" id="pn${i}" data-i="${i}" aria-label="Na deel ${i+1} opnieuw op 0"${x.eind?' checked':''}${i<nu?' disabled':''}>`:'<span class="geen">–</span>'}<button class="x" data-x="${i}" aria-label="Deel ${i+1} verwijderen"${i<=nu||l<2?' disabled':''}>×</button><div class="extra"><button data-o="${i}"${i<nu?' disabled':''}>${x.opt?'Snelheid opgeven':'Tijd opgeven'}</button><span id="pc${i}"></span></div></div>`).join('');
+  $('stukken').innerHTML=D.st.map((x,i)=>`<div class="stuk${i===nu?' nu':''}"><span>${i+1}</span>${x.opt?`<div class="duur">${inp('pm',i,'min','Minuten',cijf+' placeholder="min"')}${inp('ps',i,'sec','Seconden',cijf+' placeholder="sec"')}</div>`:inp('pv',i,'v','Snelheid',' inputmode="decimal" placeholder="km/h"')}${inp('pk',i,'km','Afstand',` inputmode="decimal" placeholder="${i===l-1?'tot Stop':'Volgende'}"`)}${i<l-1?`<input type="checkbox" id="pn${i}" data-i="${i}" aria-label="Na deel ${i+1} opnieuw op 0"${x.eind?' checked':''}${i<nu?' disabled':''}>`:'<span class="geen">–</span>'}<button class="x" data-x="${i}" aria-label="Deel ${i+1} verwijderen"${i<=nu||l<2?' disabled':''}>×</button><div class="extra"><button data-o="${i}"${i<nu?' disabled':''}>${x.opt?'Snelheid opgeven':'Tijd opgeven'}</button><span id="pc${i}"></span><button class="over" id="pa${i}" data-a="${i}"${i<nu?' disabled':''}></button></div></div>`).join('');
   D.st.forEach((x,i)=>{for(const [id,k] of x.opt?[['pm','min'],['ps','sec'],['pk','km']]:[['pv','v'],['pk','km']])$(id+i).value=x[k]});
   toonExtra();
   $('pleeg').hidden=loopt;
@@ -776,13 +777,13 @@ function toonProef(){
 }
 $('stukken').oninput=e=>{$('pfout').textContent='';const x=D.st[e.target.dataset.i];if(e.target.type==='checkbox'){x.eind=e.target.checked;toonExtra()}else x[e.target.dataset.k]=e.target.value;toonExtra()};
 $('stukken').onclick=e=>{
-  const b=e.target.closest('.x'),o=e.target.closest('[data-o]');
+  const b=e.target.closest('.x'),o=e.target.closest('[data-o]'),a=e.target.closest('[data-a]');
+  if(a){const x=D.st[a.dataset.a];x.auto=!x.auto;toonExtra()}
   if(b){D.st.splice(+b.dataset.x,1);toonProef()}
   if(o){const i=+o.dataset.o;D.st[i].opt=!D.st[i].opt;toonProef();$((D.st[i].opt?'pm':'pv')+i).focus()}
 };
 $('pbij').onclick=()=>{D.st.push(leegDeel());toonProef();$('pv'+(D.st.length-1)).focus()};
 $('pleeg').onclick=()=>{D.st=[leegDeel(),leegDeel()];toonProef()};
-$('overgang').onclick=e=>{const b=e.target.closest('button');if(b){D.auto=!!b.dataset.v;toonProef()}};
 $('aard').onclick=e=>{const b=e.target.closest('button');if(b){D.aard=b.dataset.v;toonProef()}};
 function sluitProef(){document.activeElement?.blur();$('proefpaneel').hidden=true;if(naarLijst)toonLijst()}
 $('pdicht').onclick=sluitProef;
@@ -806,11 +807,11 @@ $('pok').onclick=()=>{
       if(k<=vorig)return mis('Deel '+(i+1)+': "tot km" moet groter zijn dan bij het vorige deel ('+getal(vorig)+').');
       vorig=k;
     }
-    st.push({v,d,km:k,eind:!!x.eind});
+    st.push({v,d,km:k,eind:!!x.eind,auto:k!==null&&!!x.auto});
   }
   if(!st.length)return mis('Vul minstens één snelheid in.');
   const oud=S.proeven[ED];
-  S.proeven[ED]={naam:$('pnaam').value.trim()||'Proef '+(ED+1),start:$('pstart').value,aard:D.aard,auto:D.auto,st,...(oud?.klaar?{klaar:oud.klaar}:{})};
+  S.proeven[ED]={naam:$('pnaam').value.trim()||'Proef '+(ED+1),start:$('pstart').value,aard:D.aard,st,...(oud?.klaar?{klaar:oud.klaar}:{})};
   kies(S.pi);keep();sluitProef();toon();
 };
 // Laatste wisselpunt verschuiven; het tijdstip komt uit het gereden spoor
@@ -830,7 +831,7 @@ $('schuif').onclick=e=>{
 const NAAM={bas:'Basis',een:'Eenvoudig',gev:'Gevorderd'};
 const UITLEG={bas:'Alleen klok, totaal, interval, snelheid en gemiddelde. Het gemiddelde begint bij je vertrek, nadat je het totaal op nul zette.',
   een:'Met de knop Snelheid geef je het te halen gemiddelde in. Start nu of Start op tijd zet totaal en interval op nul en begint de ideale tijd te tellen, tot je op Stop tikt.',
-  gev:'Voor proeven met verschillende gemiddelde snelheden. Met de knop Proef vul je alle proeven van de dag vooraf in, elk met hun delen. Je gaat naar het volgende deel met de knop Volgende, of automatisch als je dat bij de proef kiest.'};
+  gev:'Voor proeven met verschillende gemiddelde snelheden. Met de knop Proef vul je alle proeven van de dag vooraf in, elk met hun delen. Je gaat naar het volgende deel met de knop Volgende, of automatisch als je dat bij een deel kiest.'};
 const vast=()=>bezig()||S.plan!==null;
 function toonSys(){
   for(const b of document.querySelectorAll('.sys button')){b.setAttribute('aria-pressed',b.dataset.s===S.sys);b.disabled=vast()}
