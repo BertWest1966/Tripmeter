@@ -195,6 +195,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 .bas #keer{width:96px;font-size:17px}
 }
 .metx{position:relative}.metx input{padding-right:56px}
+.twee{display:grid;grid-template-columns:1fr 1fr;gap:12px}#duit{font-weight:600;min-height:1.4em}#doelfout{color:#ff8b8b;font-weight:600}#doelfout:empty{display:none}
 #doelx{position:absolute;right:5px;top:11px;width:44px;height:44px;min-height:0;padding:0 0 3px;font-size:28px;line-height:1;background:#444}
 .vol .versie{text-align:center;font-size:15px;color:#aaa;margin:6px 0 14px}
 #melding{color:#ff8b8b;font-weight:600}
@@ -323,13 +324,18 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
   <button class="hoofd" id="totdicht">Klaar</button>
 </div></div>
 <div class="vol" id="doelpaneel" hidden><div>
-  <h1>Te halen gemiddelde</h1>
-  <p>De app vergelijkt je gereden tijd met de ideale tijd, van Start tot Stop.</p>
+  <h1>Opgave</h1>
+  <p>Vul in wat je weet: alleen een snelheid, alleen een tijd, of twee van de drie. De app rekent het derde uit.</p>
   <label for="doel">Snelheid (km/h)</label>
   <div class="metx"><input id="doel" inputmode="decimal" autocomplete="off"><button id="doelx" aria-label="Veld wissen">×</button></div>
+  <label for="dkm">Afstand (km)</label>
+  <input id="dkm" inputmode="decimal" autocomplete="off">
+  <div class="twee"><div><label for="dmin">Tijd: minuten</label><input id="dmin" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="dsec">Seconden</label><input id="dsec" inputmode="numeric" maxlength="2" autocomplete="off"></div></div>
+  <p id="duit"></p>
   <p id="doelfout" role="alert"></p>
   <button class="hoofd" id="doelok">Instellen</button>
   <button class="rest" id="doeldicht">Terug</button>
+  <button class="rest" id="doelweg">Alles wissen</button>
 </div></div>
 <div class="vol" id="paneel" hidden><div>
   <h1>IJken</h1>
@@ -344,7 +350,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='1.9 (29 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.0 (29 december 2026)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -353,7 +359,8 @@ const KEY='tripmeter';
 //   tb = meters tot de laatste wissel van richting, ts = odo op dat moment, dir = 1 of -1, tc = correcties met de knoppen
 // tn = tijdstip waarop het totaal op nul stond; gemiddelde = totaal / tijd sinds tn
 // gt = start van de tijdcontrole (ideale tijd); vers = startstand nog te verfijnen; plan = geplande start
-// stop = {t, m, doel}: resultaat waarop de tijdcontrole gestopt is; totaal en gemiddelde lopen door
+// opg = opgave in Eenvoudig zoals ingevuld {v: km/h, km, d: seconden}, null = leeg; doel = de snelheid die daaruit volgt
+// stop = {t, m, doel, opg}: resultaat waarop de tijdcontrole gestopt is; totaal en gemiddelde lopen door
 // sys = 'bas', 'een' of 'gev'. Gevorderd: proef.st = stukken {v: km/h, km: afstand of null}; proef.aard = 'start' of 'stuk'; st.d = opgelegde tijd in seconden of null (v is dan berekend, of null zonder afstand); st.auto = na dat deel vanzelf verder op de ingevulde afstand (anders enkel met de knop); st.eind = na dat deel beginnen tijd en gemiddelde opnieuw op 0
 // w = gemaakte wissels {m: totaal, t: tijdstip, o: odo, auto, gelijk: totaal bij de tik gelijkgezet met de ingevulde afstand}; w.length is dus het nummer van het lopende stuk (vanaf 0)
 // sp = spoor [odo, tijdstip] om de 25 m, om een wisselpunt achteraf te kunnen verschuiven
@@ -361,7 +368,7 @@ const KEY='tripmeter';
 // rijdt = false zolang de app denkt dat je stilstaat
 // a0 = totaal waarop het gemiddelde begon; wacht = het gemiddelde begint pas bij het vertrek
 // proeven = alle proeven van de dag {naam, start: 'uu:mm' of '', aard, st, klaar: resultaat}; pi = gekozen proef; S.proef is altijd proeven[pi]
-let S={proeven:[],pi:0,a0:0,wacht:true,rijdt:false,off:0,marge:60,balk:120,sys:'een',proef:{aard:'start',st:[]},w:[],sp:[],odo:0,i0:0,tb:0,ts:0,dir:1,tc:0,tn:null,vers:false,gt:null,stop:null,plan:null,doel:null,k:1,fix:null};
+let S={proeven:[],pi:0,a0:0,wacht:true,rijdt:false,off:0,marge:60,balk:120,sys:'een',proef:{aard:'start',st:[]},w:[],sp:[],odo:0,i0:0,tb:0,ts:0,dir:1,tc:0,tn:null,vers:false,gt:null,stop:null,plan:null,doel:null,opg:null,k:1,fix:null};
 try{
   const o=JSON.parse(localStorage.getItem(KEY));
   if(o){
@@ -497,14 +504,46 @@ function herstelbaar(aan){$('herstel').hidden=!aan}
 $('herstel').onclick=()=>{Object.assign(S,vorige);kies(S.pi);if(bezig())delete S.proef.klaar;keep();toon();herstelbaar(false)};
 
 // --- te halen gemiddelde ---
-$('gdoel').onclick=()=>{$('doel').value=S.doel?String(S.doel).replace('.',','):'';$('doelfout').textContent='';toonX();$('doelpaneel').hidden=false};
-const toonX=()=>$('doelx').hidden=!$('doel').value;
-$('doel').oninput=()=>{toonX();$('doelfout').textContent=''};
-$('doelx').onclick=()=>{$('doel').value='';$('doelfout').textContent='';toonX();$('doel').focus()};
+// Opgave aangevuld: uit twee waarden volgt de derde
+function opgave(o){
+  let {v=null,km=null,d=null}=o||{v:S.doel};
+  if(v===null&&km&&d)v=km/d*3600;
+  else if(km===null&&v&&d)km=v*d/3600;
+  else if(d===null&&v&&km)d=km/v*3600;
+  return {v,km,d};
+}
+const opgNu=()=>opgave(S.stop?S.stop.opg||{v:S.stop.doel}:S.opg);
+const DV=['doel','dkm','dmin','dsec'];
+function leesOpg(){
+  const w=DV.map(x=>$(x).value.trim()),[v,km,m,z]=w.map(x=>x?Number(x.replace(',','.')):null),t=w[2]||w[3];
+  if(w[0]&&!(v>=5&&v<=200))return 'Vul een snelheid in tussen 5 en 200, bijvoorbeeld 49,5.';
+  if(w[1]&&!(km>0&&km<1000))return 'De afstand klopt niet. Vul kilometers in, bijvoorbeeld 4,25.';
+  if(t&&!(Number.isInteger(m??0)&&Number.isInteger(z??0)&&(m??0)>=0&&(z??0)>=0&&(z??0)<60&&(m??0)*60+(z??0)>0))return 'Vul minuten en seconden in, met seconden van 0 tot 59.';
+  if(w[0]&&w[1]&&t)return 'Laat één van de drie leeg. De app rekent die uit.';
+  if(w[1]&&!w[0]&&!t)return 'Vul bij de afstand ook een snelheid of een tijd in.';
+  const o={v,km,d:t?(m??0)*60+(z??0):null},u=opgave(o);
+  if(u.v!==null&&!(u.v>=5&&u.v<=200))return 'Dat geeft '+snelh(u.v)+' km/h. Kijk afstand en tijd na.';
+  return o;
+}
+function toonOpg(){
+  $('doelx').hidden=!$('doel').value;$('doelfout').textContent='';
+  const o=leesOpg();if(typeof o==='string')return $('duit').textContent='';
+  const u=opgave(o);
+  $('duit').textContent=o.v&&o.km?'= '+tijd(Math.round(u.d))+' rijden':o.km&&o.d?'= '+snelh(u.v)+' km/h':o.v&&o.d?'= '+nl(u.km,2)+' km':o.d?'De tijd telt af vanaf de start.':'';
+}
+$('gdoel').onclick=()=>{
+  const o=S.opg||{v:S.doel,km:null,d:null};
+  $('doel').value=o.v?getal(o.v):'';$('dkm').value=o.km?getal(o.km):'';
+  $('dmin').value=o.d?String(Math.floor(o.d/60)):'';$('dsec').value=o.d?twee(o.d%60):'';
+  toonOpg();$('doelpaneel').hidden=false;$('doelpaneel').scrollTop=0;
+};
+for(const x of DV)$(x).oninput=toonOpg;
+$('doelx').onclick=()=>{$('doel').value='';toonOpg();$('doel').focus()};
+$('doelweg').onclick=()=>{for(const x of DV)$(x).value='';toonOpg()};
 $('doeldicht').onclick=()=>$('doelpaneel').hidden=true;
 $('doelok').onclick=()=>{
-  const leeg=!$('doel').value.trim(),v=leeg?null:Number($('doel').value.trim().replace(',','.')); // leeg = geen doel
-  if(!leeg&&!(v>=5&&v<=200))return $('doelfout').textContent='Vul een snelheid in tussen 5 en 200, bijvoorbeeld 49,5.';
+  const o=leesOpg();if(typeof o==='string')return $('doelfout').textContent=o;
+  document.activeElement?.blur();S.opg=o;const v=opgave(o).v;
   S.doel=v;keep();$('doelpaneel').hidden=true;toon();
 };
 const tijd=x=>{const u=Math.floor(x/3600),m=Math.floor(x/60)%60;return(u?u+':'+twee(m):m)+':'+twee(x%60)};
@@ -523,7 +562,7 @@ function vergelijk(nu,a){
   let kl='',lab='Verschil',v='0:00',id='Ideaal 0:00',el=0;
   const G=S.sys==='gev',P=S.stop?.P||S.proef,W=S.stop?.w||S.w;
   const doel=G?P.st.length>0:S.stop?S.stop.doel:S.doel;
-  const su=startuur(nu);
+  const su=startuur(nu),O=G?{}:opgNu();
   if(S.plan!==null){
     // Start is ingesteld en gebeurt vanzelf: blauwe kader, laatste minuut geel
     const w=Math.max(0,Math.ceil((S.plan-nu)/1000));
@@ -546,6 +585,13 @@ function vergelijk(nu,a){
       bd=af;
       kl=(d>0?'traag':d<0?'snel':'')+(af>=S.marge?' ver':'');
     }
+    if(!G&&O.d&&!O.v){
+      // Alleen een tijd: aftelklok. Na Stop het verschil met die tijd.
+      const rest=S.stop?Math.round(O.d-(S.stop.t-S.gt)/1000):O.d-el,q=Math.abs(rest),u=q<36000?tijd(q):'>10 u';
+      id='Opgelegd '+tijd(O.d);v=(rest<0?'−':S.stop&&rest>0?'+':'')+u;
+      if(S.stop)el=O.d-rest;
+      kl=S.stop?(rest<0?'traag':rest>0?'snel':'')+(q>=S.marge?' ver':''):rest<0?'traag ver':'aftel'+(rest<=60?' bijna':'');
+    }
     const x=G&&bezig()?P.st[W.length]:null;
     if(x&&x.d!=null&&x.v==null){
       // Opgelegde tijd zonder gekende afstand, dus aftelklok: tijd die nog rest voor dit deel. Zonder reset bij het vorige deel telt het verschil daarvan mee.
@@ -556,16 +602,18 @@ function vergelijk(nu,a){
     }
     if(S.stop)lab='Gestopt';
   }
-  if(!doel&&S.plan===null&&su===null){id='Ideaal –';v='–'}
+  if(!doel&&S.plan===null&&su===null&&!(O.d&&S.gt!==null)){id='Ideaal –';v='–'}
   $('ideaal').textContent=id;$('gereden').textContent=S.plan!==null||su!==null?'':'Gereden '+tijd(el);
-  $('dv').textContent=S.doel?String(S.doel).replace('.',',')+' ':'';
+  const o=opgave(S.opg),enkelT=!o.v&&o.d; // knop toont de opgave
+  $('gdoel').firstChild.textContent=enkelT?'Tijd':'Snelheid';$('dv').textContent=enkelT?tijd(o.d):o.v?(S.opg?.v?getal(o.v):snelh(o.v))+' ':'';$('gdoel').querySelector('small').hidden=!!enkelT;
   $('vlab').textContent=lab;$('vlab').hidden=bezig(); // teken en kleur zeggen genoeg
   $('ver').textContent=v;
   $('tbalk').hidden=bd===null;$('tvul').style.width=Math.min(1,(bd||0)/S.balk)*50+'%';
   $('gstart').textContent=bezig()?'Stop':'Start nu';
-  document.body.classList.toggle('gev',G);document.body.classList.toggle('bas',S.sys==='bas');
-  $('gdoel').hidden=G;$('gproef').hidden=$('gstuk').hidden=!G;$('gtijd').hidden=bezig();$('r-gem').parentNode.classList.toggle('een-loopt',!G&&bezig());
-  if(G)stukRegel(a,P,W);else $('gwissel').hidden=$('blok').hidden=true;
+  const EB=!G&&S.sys==='een'&&O.km>0; // Eenvoudig met afstand: ook blokken
+  document.body.classList.toggle('gev',G||EB);document.body.classList.toggle('bas',S.sys==='bas');
+  $('gdoel').hidden=G;$('gproef').hidden=!G;$('gtijd').hidden=bezig();$('r-gem').parentNode.classList.toggle('een-loopt',!G&&bezig());
+  if(G)stukRegel(a,P,W);else eenRegel(EB?O:null,a,el);
   $('r-gem').parentNode.classList.toggle('loopt',!$('gwissel').hidden);
   $('gtijd').classList.toggle('klaar',su!==null);$('gnul').hidden=!S.stop||S.plan!==null;$('gnul').textContent=volgende()?'Volgende proef':'Op nul';
   if($('r-gem').className!==kl)$('r-gem').className=kl;
@@ -626,6 +674,19 @@ function pasRegel(t){
 }
 // Snelheid van een deel, of de opgelegde tijd als de afstand niet gekend is
 const tekstDeel=x=>x.v!=null?snelh(x.v):x.d<3600?tijd(x.d):Math.round(x.d/60)+'′';
+// Eenvoudig met een afstand: voor de start de opgave op een regel, onderweg wat er nog rest
+function eenRegel(o,a,el){
+  const loopt=bezig();
+  $('gwissel').hidden=true;$('gstuk').hidden=!o||loopt;$('blok').hidden=!o||!loopt;
+  if(!o)return;
+  if(!loopt)return pasRegel(km(o.km*1000)+' km in '+tijd(Math.round(o.d))+', '+snelh(o.v)+' km/h');
+  const g=o.km*1000,over=a>g,x=Math.abs(g-a),rest=Math.round(o.d)-el,q=Math.abs(rest);
+  $('b1l').textContent='nog';$('b1').textContent=(rest<0?'−':'')+(q<3600?tijd(q):Math.floor(q/60)+'′');$('b1').classList.toggle('laat',rest<0);
+  $('b2l').textContent=over?'te ver':'over';$('b2').textContent=x<1000?(over?Math.round(x/10):Math.ceil(x/10))*10:km(x);$('b2u').textContent=x<1000?'m':'km';
+  $('b3l').textContent='km/h';$('b3').textContent=snelh(o.v);
+  $('balk').hidden=false;$('vul').style.width=Math.min(100,a/g*100)+'%';
+  $('blok').classList.toggle('dicht',g-a<300);
+}
 function stukRegel(a,P,W){
   const n=P.st.length,i=W.length,loopt=bezig();
   $('gstuk').hidden=loopt;$('blok').hidden=!loopt;
@@ -664,7 +725,7 @@ $('gwissel').onclick=()=>{
   keep();toon();flitsStuk();
   if(gelijk&&Math.abs(a-g)>=10){const x=$('r-tot');x.classList.remove('flits');void x.offsetWidth;x.classList.add('flits')} // het totaal versprong
 };
-$('gstuk').onclick=()=>S.stop?.P?resultaat(S.stop,S.gt,S.stop.P.naam):openLijst();
+$('gstuk').onclick=()=>S.sys!=='gev'?$('gdoel').onclick():S.stop?.P?resultaat(S.stop,S.gt,S.stop.P.naam):openLijst();
 $('gproef').onclick=()=>bezig()?openProef():openLijst();
 
 function resultaat(r,gt,naam){
@@ -830,7 +891,7 @@ $('schuif').onclick=e=>{
 // Keuze van het systeem
 const NAAM={bas:'Basis',een:'Eenvoudig',gev:'Gevorderd'};
 const UITLEG={bas:'Alleen klok, totaal, interval, snelheid en gemiddelde. Het gemiddelde begint bij je vertrek, nadat je het totaal op nul zette.',
-  een:'Met de knop Snelheid geef je het te halen gemiddelde in. Start nu of Start op tijd zet totaal en interval op nul en begint de ideale tijd te tellen, tot je op Stop tikt.',
+  een:'Met de knop Snelheid geef je de opgave in: een snelheid, een tijd, of een afstand met één van beide. Start nu of Start op tijd zet totaal en interval op nul en begint de ideale tijd te tellen, tot je op Stop tikt.',
   gev:'Voor proeven met verschillende gemiddelde snelheden. Met de knop Proef vul je alle proeven van de dag vooraf in, elk met hun delen. Je gaat naar het volgende deel met de knop Volgende, of automatisch als je dat bij een deel kiest.'};
 const vast=()=>bezig()||S.plan!==null;
 function toonSys(){
@@ -908,7 +969,7 @@ $('gstart').onclick=()=>{
   const t=Date.now();
   if(leeg()&&!bezig())return openProef('Vul eerst een proef in.');
   if(bezig()){
-    onthoud('Stop annuleren');S.stop={t,m:totaal(t),doel:S.doel};
+    onthoud('Stop annuleren');S.stop={t,m:totaal(t),doel:S.doel,opg:S.opg&&{...S.opg}};
     if(S.sys==='gev')Object.assign(S.stop,{P:JSON.parse(JSON.stringify(S.proef)),w:S.w.map(x=>({...x}))}),S.proef.klaar={...S.stop,gt:S.gt};
     keep();
   }
