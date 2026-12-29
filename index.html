@@ -20,7 +20,7 @@ button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:#33
 [hidden]{display:none!important}
 #app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 #klok{text-align:center;font-size:min(14vw,12vh);line-height:1.12;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;padding:2px 16px}
-#pad{flex:1;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));touch-action:none;cursor:pointer}
+#pad{flex:1;min-height:0;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));touch-action:none;cursor:pointer}
 .rij{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:6px 4px 2px}
 .rij b{margin:auto}
 .duo{display:grid;grid-template-columns:5fr 6.5fr}
@@ -42,9 +42,9 @@ button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:#33
 @keyframes knip{0%{background:#d25500}50%{background:#000}}
 .rij span,#r-gem span{display:block;font-size:max(15px,min(4.2vw,4.5vh));font-weight:600;white-space:nowrap}
 .rij b,#r-gem b{display:block;font-size:var(--n);line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#r-int{background:var(--geel);color:#000;padding:0}
+#r-int{background:var(--geel);color:#000}
 #r-int b{font-size:calc(var(--n)*1.4)}
-@media(orientation:landscape),(max-height:620px){#r-int b{font-size:calc(var(--n)*1.3)}}
+@media(orientation:landscape),(max-height:700px){#r-int{padding:3px 4px 0}#r-int b{font-size:calc(var(--n)*1.15)}#r-int span{line-height:1.1}}
 #r-tot{background:#000}
 #r-snel{background:#383838}
 #r-gmd{background:#0b4f9e}
@@ -76,7 +76,7 @@ footer{display:flex;align-items:center;gap:8px;padding:6px max(16px,env(safe-are
 #gps{flex:1;font-size:15px;line-height:1.25}
 #gps.fout{color:#ff8b8b;font-weight:600}
 /* Rechtop: snelheid en gemiddeld iets lager, zodat de balk en de blokken plaats hebben */
-@media(orientation:portrait){body:not(.bas) #pad{grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr)}body:not(.bas) .duo b{font-size:calc(var(--n)*.86)}body:not(.bas) .duo .rij{padding-top:4px}}
+@media(orientation:portrait){body:not(.bas) #pad{grid-template-rows:minmax(0,.95fr) minmax(0,1.1fr) minmax(0,.8fr)}body:not(.bas) .duo b{font-size:calc(var(--n)*.86)}body:not(.bas) .duo .rij{padding-top:4px}}
 #tbalk{position:relative;height:12px;background:#cfcfcf;border-radius:6px;margin:2px 0 3px}
 #tbalk::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#000;border-radius:2px}
 #tvul{position:absolute;top:0;bottom:0;width:0;transition:width .3s}
@@ -204,7 +204,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
   <div id="klok" role="timer" aria-label="Klok"><span id="kt">--:--:--</span><small id="kc"></small></div>
   <main id="pad" aria-label="Tik op een veld zet het interval op nul">
     <div class="rij" id="r-tot"><button id="keer"><i></i><em></em></button><span id="tlab">Totaal</span><b id="tot">0,00</b><i id="houd"></i><button class="meer" id="meer" aria-label="Totaal aanpassen">›</button></div>
-    <div class="rij" id="r-int" aria-label="Interval km"><b id="int">0,00</b></div>
+    <div class="rij" id="r-int"><span>Interval</span><b id="int">0,00</b></div>
     <div class="duo"><div class="rij" id="r-snel"><span>Snelheid</span><b id="snel">–</b></div><div class="rij" id="r-gmd"><span id="glab">Gemiddeld</span><b id="gtot">–</b></div></div>
   </main>
   <section id="r-gem" aria-label="Tijdcontrole">
@@ -218,7 +218,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div>
 <div class="vol" id="start"><div>
   <h1>Tripmeter</h1>
-  <p>Tik op de klok of op een veld met cijfers: het interval springt op nul.<br>Hou 1,5 seconde ingedrukt: het totaal springt op nul.<br>Knop › naast het totaal: corrigeren of op nul zetten.<br>Tandwiel: instellingen.</p>
+  <p>Tik op de klok of op een veld met cijfers: het interval springt op nul.<br>Hou 1,5 seconde ingedrukt: totaal en interval springen op nul.<br>Knop › naast het totaal: corrigeren of op nul zetten.<br>Tandwiel: instellingen.</p>
   <div class="kies drie sys" id="sys"><button data-s="bas">Basis</button><button data-s="een">Eenvoudig</button><button data-s="gev">Gevorderd</button></div>
   <p class="sysuitleg"></p>
   <p id="melding" role="alert" hidden></p>
@@ -298,7 +298,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <div class="vol" id="tijdpaneel" hidden><div>
   <h1>Start op tijd</h1>
-  <p>De meting begint vanzelf op dit uur, volgens de klok bovenaan het scherm. Het totaal springt dan op nul. Ben je te laat aan de start? Geef dan gewoon het juiste startuur in.</p>
+  <p>De meting begint vanzelf op dit uur, volgens de klok bovenaan het scherm. Totaal en interval springen dan op nul. Ben je te laat aan de start? Geef dan gewoon het juiste startuur in.</p>
   <div class="tijd">
     <div><label for="uur">Uur</label><input id="uur" type="time"></div>
     <div><label for="sec">Seconden</label><input id="sec" inputmode="numeric" maxlength="2" autocomplete="off"></div>
@@ -342,7 +342,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='1.6 (29 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='1.7 (29 december 2026)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -446,7 +446,7 @@ function onFix(g){
   }else S.odo+=vertrek(f,p,pr,stap,dt);
   // Begon het gemiddelde tussen deze twee metingen, bepaal dan de juiste stand op dat moment
   if(S.vers&&p&&t>=S.gt){
-    if(S.gt>p.t)S.ts=voor+(S.odo-voor)*(S.gt-p.t)/(t-p.t);
+    if(S.gt>p.t){const x=voor+(S.odo-voor)*(S.gt-p.t)/(t-p.t);if(S.i0===S.ts)S.i0=x;S.ts=x}
     S.vers=false;
   }
   // Gemiddelde: tijd telt vanaf het vertrek. Tijd zonder gps waarin je niet verplaatst bent (app dicht, pauze) telt niet mee.
@@ -472,7 +472,7 @@ function stand(t){
 
 const ruw=t=>S.tb+S.dir*(stand(t)-S.ts);
 const totaal=t=>Math.max(0,ruw(t)*S.k+S.tc);
-function totNul(t){S.tb=0;S.ts=stand(t);S.dir=1;S.tc=0;S.tn=t;S.a0=0;S.wacht=!S.rijdt}
+function totNul(t){S.tb=0;S.ts=S.i0=stand(t);S.dir=1;S.tc=0;S.tn=t;S.a0=0;S.wacht=!S.rijdt}
 
 // --- resets ---
 let vorige=null,ht=null;
@@ -512,6 +512,9 @@ function startuur(nu){
   return nu-t<36e5?t:null; // meer dan een uur voorbij: niet meer tonen
 }
 const aftel=w=>w<3600?Math.floor(w/60)+':'+twee(w%60):Math.floor(w/3600)+'u'+twee(Math.floor(w/60)%60);
+// Verschil in hele seconden, rustig: het getoonde cijfer verspringt pas als het echte verschil er meer dan 0,8 s van af ligt
+let getoond=0;
+function rustig(x){if(Math.abs(x-getoond)>.8)getoond=Math.round(x);return getoond}
 function vergelijk(nu,a){
   let bd=null;
   let kl='',lab='Verschil',v='0:00',id='Ideaal 0:00',el=0;
@@ -532,7 +535,10 @@ function vergelijk(nu,a){
     const gr=G&&P.st.length?groep(P,W.length):0,van=G?begin(W,gr):{m:0,t:S.gt};
     el=Math.max(0,Math.floor(((S.stop?S.stop.t:nu)-van.t)/1000));
     if(doel){
-      const i=Math.floor(G?ideaal(P,W,m,gr):m/(doel/3.6)),d=el-i,af=Math.abs(d);
+      const ie=G?ideaal(P,W,m,gr):m/(doel/3.6),ve=((S.stop?S.stop.t:nu)-van.t)/1000-ie;
+      // Na Stop telt het juiste verschil, gelijk aan de tabel met het resultaat
+      const d=S.stop?getoond=Math.round(ve):rustig(ve),af=Math.abs(d),i=S.stop?Math.round(ie):Math.max(0,el-d);
+      if(S.stop)el=Math.max(0,i+d);
       id='Ideaal '+tijd(i);v=(d>0?'−':d<0?'+':'')+(af<3600?tijd(af):'1 u');
       bd=af;
       kl=(d>0?'traag':d<0?'snel':'')+(af>=S.marge?' ver':'');
@@ -657,7 +663,7 @@ function resultaat(r,gt,naam){
   // begin() rekent met S.gt: tijdelijk de start van deze proef gebruiken
   const gtNu=S.gt;S.gt=gt;$('restitel').textContent='Resultaat '+(naam||'');
   const {P,w,m,t}=r,rij=(n,v,afst,id,el,vet)=>{
-    const i=Math.floor(id),e=Math.floor(el),d=e-i;
+    const i=Math.round(id),d=Math.round(el-id),e=Math.max(0,i+d);
     return '<tr'+(vet?' class="vet"':'')+'><td>'+n+'</td><td>'+v+'</td><td>'+km(afst)+'</td><td>'+tijd(i)+'</td><td>'+tijd(e)+'</td><td>'+(d>0?'−':d<0?'+':'')+tijd(Math.abs(d))+'</td></tr>';
   };
   const groepen=P.st.slice(0,w.length).some(x=>x.eind);
@@ -686,7 +692,7 @@ function zeker(b,doe){
   b.onclick=()=>{if(u){terug();doe()}else{b.textContent='Zeker? Tik nog eens';b.classList.add('zeker');u=setTimeout(terug,4000)}};
 }
 // ---- lijst met proeven van de dag ----
-const verschilR=k=>{let id=0;for(let j=0;j<=k.w.length;j++)id+=Math.floor(ideaalDeel(k.P,k.w,j,k.m)*10)/10;const d=Math.floor((k.t-k.gt)/1000)-Math.floor(id+.05);return (d>0?'−':d<0?'+':'')+tijd(Math.abs(d))};
+const verschilR=k=>{let id=0;for(let j=0;j<=k.w.length;j++)id+=ideaalDeel(k.P,k.w,j,k.m);const d=Math.round((k.t-k.gt)/1000-id);return (d>0?'−':d<0?'+':'')+tijd(Math.abs(d))};
 function toonLijst(){
   const v=vast();
   $('lijstuitleg').textContent=!S.proeven.length?'Vul hier alle proeven van de dag in. Onderweg kies je dan alleen nog welke aan de beurt is.':v?'Er loopt een proef of er is een start gepland. Je kunt nu geen andere kiezen.':'Tik op een proef om ze klaar te zetten.';
@@ -812,7 +818,7 @@ $('schuif').onclick=e=>{
 // Keuze van het systeem
 const NAAM={bas:'Basis',een:'Eenvoudig',gev:'Gevorderd'};
 const UITLEG={bas:'Alleen klok, totaal, interval, snelheid en gemiddelde. Het gemiddelde begint bij je vertrek, nadat je het totaal op nul zette.',
-  een:'Met de knop Snelheid geef je het te halen gemiddelde in. Start nu of Start op tijd zet het totaal op nul en begint de ideale tijd te tellen, tot je op Stop tikt.',
+  een:'Met de knop Snelheid geef je het te halen gemiddelde in. Start nu of Start op tijd zet totaal en interval op nul en begint de ideale tijd te tellen, tot je op Stop tikt.',
   gev:'Voor proeven met verschillende gemiddelde snelheden. Met de knop Proef vul je alle proeven van de dag vooraf in, elk met hun delen. De app schakelt over op de juiste afstand, of als jij op Volgende tikt.'};
 const vast=()=>bezig()||S.plan!==null;
 function toonSys(){
@@ -981,7 +987,7 @@ function toon(){
   // Vanaf een halve seconde drukken: tonen dat het totaal op nul gaat
   const h=druk?nu-druk.t:0;
   $('houd').style.width=h>500?Math.min(100,(h-400)/(HOUD-400)*100)+'%':0;
-  if(h>500)$('tlab').textContent='Blijf drukken: totaal op nul';
+  if(h>500)$('tlab').textContent='Blijf drukken: alles op nul';
   $('r-tot').classList.toggle('achter',S.dir<0);
   $('keer').firstElementChild.textContent=S.dir<0?'→':'←';$('keer').lastElementChild.textContent=S.dir<0?'Vooruit':'Terug';
   $('keer').setAttribute('aria-label',S.dir<0?'Totaal vooruit laten tellen':'Totaal laten terugtellen');
