@@ -320,7 +320,8 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <div class="vol" id="totpaneel" hidden><div>
   <div><h1 id="tplab">Totaal</h1><p class="stand" id="tpstand">0,00</p></div>
-  <div class="kor"><button data-m="-100">−100 m</button><button data-m="100">+100 m</button><button data-m="-1000">−1000 m</button><button data-m="1000">+1000 m</button></div>
+  <div class="kor"><button data-m="-50">−50 m</button><button data-m="50">+50 m</button><button data-m="-100">−100 m</button><button data-m="100">+100 m</button><button data-m="-1000">−1000 m</button><button data-m="1000">+1000 m</button></div>
+  <p id="koruit" hidden>Loopt er een meting, dan verbeteren deze knoppen ook het gemiddelde en de ideale tijd. Het totaal op nul zetten verandert daar niets aan.</p>
   <button id="totnul">Totaal op nul zetten</button>
   <button class="hoofd" id="totdicht">Klaar</button>
 </div></div>
@@ -351,7 +352,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='2.1 (29 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.2 (31 december 2026)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -367,9 +368,11 @@ const KEY='tripmeter';
 // sp = spoor [odo, tijdstip] om de 25 m, om een wisselpunt achteraf te kunnen verschuiven
 // off = officiële klok min klok van het toestel (ms); alle tijdstippen in S zijn die van het toestel; marge = seconden tot rood; balk = seconden waarbij een helft van de tijdbalk vol is
 // rijdt = false zolang de app denkt dat je stilstaat
+// Proefteller: loopt op de achtergrond vanaf Start, los van het op nul zetten van het totaal. Stand = (pb + dir*(odo-ps))*k + pc.
+// Daarmee rekenen gemiddelde (sinds gn), ideale tijd en delen. ap = gemiddelde volgt de proefteller (vanaf Start, tot het totaal buiten een meting op nul gaat)
 // a0 = totaal waarop het gemiddelde begon; wacht = het gemiddelde begint pas bij het vertrek
 // proeven = alle proeven van de dag {naam, start: 'uu:mm' of '', aard, st, klaar: resultaat}; pi = gekozen proef; S.proef is altijd proeven[pi]
-let S={proeven:[],pi:0,a0:0,wacht:true,rijdt:false,off:0,marge:60,balk:120,sys:'een',proef:{aard:'start',st:[]},w:[],sp:[],odo:0,i0:0,tb:0,ts:0,dir:1,tc:0,tn:null,vers:false,gt:null,stop:null,plan:null,doel:null,opg:null,k:1,fix:null};
+let S={proeven:[],pi:0,a0:0,wacht:true,rijdt:false,off:0,marge:60,balk:120,sys:'een',proef:{aard:'start',st:[]},w:[],sp:[],odo:0,i0:0,tb:0,ts:0,dir:1,tc:0,pb:0,ps:null,pc:0,gn:null,ap:false,tn:null,vers:false,gt:null,stop:null,plan:null,doel:null,opg:null,k:1,fix:null};
 try{
   const o=JSON.parse(localStorage.getItem(KEY));
   if(o){
@@ -387,6 +390,7 @@ try{
     if(oud){S.wacht=!proef;if(!proef){S.tn=null;S.a0=Math.max(0,(S.tb+S.dir*(S.odo-S.ts))*S.k+S.tc)}}
   }
 }catch{}
+if(S.ps===null){S.pb=S.tb;S.ps=S.ts;S.pc=S.tc;S.gn=S.tn;S.ap=S.gt!==null&&!S.stop} // tot versie 2.1 was dit het totaal zelf
 const GEEN=()=>({naam:'',start:'',aard:'start',st:[]});
 function kies(i){S.pi=Math.max(0,Math.min(i,S.proeven.length-1));S.proef=S.proeven[S.pi]||GEEN()}
 for(const p of S.proeven)if(p.auto!==undefined){if(p.auto)for(const x of p.st)x.auto=true;delete p.auto} // versie 1.8: keuze per proef
@@ -457,13 +461,13 @@ function onFix(g){
   }else S.odo+=vertrek(f,p,pr,stap,dt);
   // Begon het gemiddelde tussen deze twee metingen, bepaal dan de juiste stand op dat moment
   if(S.vers&&p&&t>=S.gt){
-    if(S.gt>p.t){const x=voor+(S.odo-voor)*(S.gt-p.t)/(t-p.t);if(S.i0===S.ts)S.i0=x;S.ts=x}
+    if(S.gt>p.t){const x=voor+(S.odo-voor)*(S.gt-p.t)/(t-p.t);if(S.i0===S.ps)S.i0=x;if(S.ts===S.ps)S.ts=x;S.ps=x}
     S.vers=false;
   }
   // Gemiddelde: tijd telt vanaf het vertrek. Tijd zonder gps waarin je niet verplaatst bent (app dicht, pauze) telt niet mee.
   // In een lopende proef telt alle tijd.
   if(S.wacht&&S.rijdt){S.tn=Math.max(S.tn??0,vertrokken);S.wacht=false}
-  else if(!S.wacht&&!bezig()&&dt>60&&S.odo-voor<1)S.tn+=t-p.t;
+  else if(!S.wacht&&!bezig()&&dt>60&&S.odo-voor<1){S.tn+=t-p.t;if(S.gn!==null)S.gn+=t-p.t}
   if(bezig()&&(!S.sp.length||S.odo-S.sp.at(-1)[0]>=25)){S.sp.push([Math.round(S.odo*10)/10,t]);if(S.sp.length>200)S.sp.shift()}
   S.fix=f;hist.push([t,S.odo]);if(hist.length>120)hist.shift();
   keep();
@@ -483,21 +487,27 @@ function stand(t){
 
 const ruw=t=>S.tb+S.dir*(stand(t)-S.ts);
 const totaal=t=>Math.max(0,ruw(t)*S.k+S.tc);
-function totNul(t){S.tb=0;S.ts=S.i0=stand(t);S.dir=1;S.tc=0;S.tn=t;S.a0=0;S.wacht=!S.rijdt}
+const proef=t=>Math.max(0,((S.pb+S.dir*(stand(t)-S.ps))*S.k+S.pc)); // proefteller in meter
+function richting(t,dir){const p=proef(t);S.pb=(p-S.pc)/S.k;S.ps=stand(t);S.dir=dir} // proefteller loopt door vanaf zijn stand
+function corr(t,d){S.tc+=Math.max(-totaal(t),d);S.pc+=Math.max(-proef(t),d)} // totaal en proefteller verbeteren, nooit onder nul
+// Totaal op nul. De proefteller blijft staan; buiten een meting volgt het gemiddelde weer het totaal.
+function totNul(t){
+  richting(t,1);if(!bezig())S.ap=false;
+  S.tb=0;S.ts=S.i0=stand(t);S.dir=1;S.tc=0;S.tn=t;S.a0=0;S.wacht=!S.rijdt;
+}
 
 // --- resets ---
 let vorige=null,ht=null;
 function reset(welk,t){
   onthoud(welk==='int'?'Interval herstellen':'Totaal herstellen');
   if(welk==='int')S.i0=stand(t);
-  else if(bezig())startGem(t); // de ideale tijd rekent met het totaal en begint dus mee opnieuw
   else totNul(t);
   keep();toon();
   const r=$('r-'+welk);r.classList.remove('flits');void r.offsetWidth;r.classList.add('flits');
 }
 // Na een reset of start kan je 8 seconden terug; de knop Instellingen blijft altijd staan
 function onthoud(tekst){
-  const {i0,tb,ts,dir,tc,tn,a0,wacht,vers,gt,stop,plan,pi}=S;vorige={pi,i0,tb,ts,dir,tc,tn,a0,wacht,vers,gt,stop,plan,w:S.w.map(x=>({...x})),sp:[...S.sp]};
+  const {i0,tb,ts,dir,tc,pb,ps,pc,gn,ap,tn,a0,wacht,vers,gt,stop,plan,pi}=S;vorige={pi,i0,tb,ts,dir,tc,pb,ps,pc,gn,ap,tn,a0,wacht,vers,gt,stop,plan,w:S.w.map(x=>({...x})),sp:[...S.sp]};
   $('hertekst').textContent=tekst;herstelbaar(true);
   clearTimeout(ht);ht=setTimeout(()=>herstelbaar(false),8000);
 }
@@ -724,8 +734,8 @@ $('gwissel').onclick=()=>{
   onthoud('Volgende annuleren');
   // Je tikt op het punt zelf. Is de afstand gekend, dan klopt die en niet de teller: totaal gelijkzetten.
   // Enkel bij een klein verschil (omgereden, meetfout); anders was de tik niet op dat punt bedoeld.
-  const a=totaal(t),b=begin(S.w,S.w.length).m,g=grens(),gelijk=g!==null&&g>b&&Math.abs(a-g)<=Math.min(300,(g-b)/4);
-  if(gelijk)S.tc+=g-a;
+  const a=proef(t),b=begin(S.w,S.w.length).m,g=grens(),gelijk=g!==null&&g>b&&Math.abs(a-g)<=Math.min(300,(g-b)/4);
+  if(gelijk)corr(t,g-a);
   S.w.push({m:gelijk?g:Math.max(b,a),t,o:stand(t),auto:false,gelijk});
   keep();toon();flitsStuk();
   if(gelijk&&Math.abs(a-g)>=10){const x=$('r-tot');x.classList.remove('flits');void x.offsetWidth;x.classList.add('flits')} // het totaal versprong
@@ -826,7 +836,7 @@ function openProef(fout,nr=S.pi,lijst=false){
 function toonSchuif(){
   const w=klad()?S.w.at(-1):null;
   let v=false,l=false;
-  if(w&&!w.auto){v=w.m-begin(S.w,S.w.length-1).m>=1;l=totaal(Date.now())-w.m>=1}
+  if(w&&!w.auto){v=w.m-begin(S.w,S.w.length-1).m>=1;l=proef(Date.now())-w.m>=1}
   $('schuif').hidden=!v&&!l;$('svroeg').disabled=!v;$('slaat').disabled=!l;
   if(v||l)$('schuiftekst').textContent='Deel '+(S.w.length+1)+' begint nu op '+km(w.m)+' km'+(w.gelijk?', je totaal is nu '+km(totaal(Date.now()))+' km. Als je het punt verschuift, past het totaal zich aan:':'. Verschuif dat punt:');
 }
@@ -883,13 +893,13 @@ $('pok').onclick=()=>{
 // Laatste wisselpunt verschuiven; het tijdstip komt uit het gereden spoor
 $('schuif').onclick=e=>{
   const b=e.target.closest('button'),w=S.w.at(-1);if(!b||!w)return;
-  const nu=Date.now(),onder=begin(S.w,S.w.length-1),m=Math.min(totaal(nu),Math.max(onder.m,w.m+ +b.dataset.d)),o=w.o+(m-w.m)/S.k;
+  const nu=Date.now(),onder=begin(S.w,S.w.length-1),m=Math.min(proef(nu),Math.max(onder.m,w.m+ +b.dataset.d)),o=w.o+(m-w.m)/S.k;
   let p=null,q=null;
   for(const x of S.sp){if(x[0]<=o)p=x;else{q=x;break}}
   q??=[stand(nu),nu];p??=[Math.min(o,S.sp[0]?.[0]??o),onder.t];
   const t=q[0]>p[0]?p[1]+(q[1]-p[1])*Math.min(1,(o-p[0])/(q[0]-p[0])):p[1];
   w.t=Math.min(nu,Math.max(onder.t,t));w.o=o;
-  if(w.gelijk)S.tc-=m-w.m;else w.m=m; // gelijkgezet: het punt blijft op de ingevulde afstand, het totaal schuift
+  if(w.gelijk)corr(nu,w.m-m);else w.m=m; // gelijkgezet: het punt blijft op de ingevulde afstand, het totaal schuift
   herstelbaar(false);keep();toonProef();toon();
 };
 
@@ -955,26 +965,25 @@ $('balk2').onclick=e=>{const b=e.target.closest('button');if(b){S.balk=+b.datase
 // --- totaal corrigeren ---
 document.querySelector('.kor').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
-  const t=Date.now(),nu=totaal(t);
-  S.tc+=Math.max(-nu,+b.dataset.m); // nooit onder nul
+  corr(Date.now(),+b.dataset.m);
   herstelbaar(false);keep();toon();
 };
 $('keer').onclick=()=>{
   const t=Date.now(),m=totaal(t);
-  S.tb=(m-S.tc)/S.k;S.ts=stand(t);S.dir=-S.dir;S.vers=false;
+  S.tb=(m-S.tc)/S.k;S.ts=stand(t);richting(t,-S.dir);S.vers=false;
   herstelbaar(false);keep();toon();
 };
 
 // --- gemiddelde starten ---
 // t = startuur, nu = moment waarop het totaal op nul gaat (later dan t als je te laat aan de start komt)
-function startGem(t,nu=t){totNul(nu);S.tn=t;S.wacht=false;S.gt=t;S.stop=null;S.vers=nu===t;S.plan=null;S.w=[];S.sp=[];keep()}
+function startGem(t,nu=t){totNul(nu);S.pb=S.pc=0;S.ps=S.ts;S.gn=t;S.ap=true;S.tn=t;S.wacht=false;S.gt=t;S.stop=null;S.vers=nu===t;S.plan=null;S.w=[];S.sp=[];keep()}
 const leeg=()=>S.sys==='gev'&&!S.proef.st.length;
 const bezig=()=>S.gt!==null&&S.stop===null&&S.plan===null;
 $('gstart').onclick=()=>{
   const t=Date.now();
   if(leeg()&&!bezig())return openProef('Vul eerst een proef in.');
   if(bezig()){
-    onthoud('Stop annuleren');S.stop={t,m:totaal(t),doel:S.doel,opg:S.opg&&{...S.opg}};
+    onthoud('Stop annuleren');S.stop={t,m:proef(t),doel:S.doel,opg:S.opg&&{...S.opg}};
     if(S.sys==='gev')Object.assign(S.stop,{P:JSON.parse(JSON.stringify(S.proef)),w:S.w.map(x=>({...x}))}),S.proef.klaar={...S.stop,gt:S.gt};
     keep();
   }
@@ -1059,8 +1068,8 @@ function toon(){
   if(S.plan!==null&&nu>=S.plan){startGem(S.plan);herstelbaar(false)}
   const s=stand(nu);
   $('kt').textContent=$('offi').textContent=klok(nu);$('kc').textContent=S.off?versch(false):'';
-  const i=Math.max(0,s-S.i0)*S.k,a=totaal(nu);
-  $('tpstand').textContent=km(a);
+  const i=Math.max(0,s-S.i0)*S.k,a=totaal(nu),pa=proef(nu);
+  $('tpstand').textContent=km(a);$('koruit').hidden=S.sys==='bas'||!bezig();
   $('tplab').textContent=$('tlab').textContent=S.dir<0?'Totaal telt terug':'Totaal';
   // Vanaf een halve seconde drukken: tonen dat het totaal op nul gaat
   const h=druk?nu-druk.t:0;
@@ -1070,12 +1079,12 @@ function toon(){
   $('keer').firstElementChild.textContent=S.dir<0?'→':'←';$('keer').lastElementChild.textContent=S.dir<0?'Vooruit':'Terug';
   $('keer').setAttribute('aria-label',S.dir<0?'Totaal vooruit laten tellen':'Totaal laten terugtellen');
   $('int').textContent=km(i);$('tot').textContent=km(a);
-  schakel(nu,a);
-  // Gevorderd: gemiddelde over het lopende stuk; anders over het totaal
+  schakel(nu,pa);
+  // Gevorderd: gemiddelde over het lopende stuk; Eenvoudig: over de proefteller; Basis of nog geen meting: over het totaal
   const nr=S.w.length,gr=S.sys==='gev'&&bezig()?groep(S.proef,nr):-1,st=gr<0?null:begin(S.w,gr);
   $('glab').textContent=st?'Gemiddeld deel '+(gr<nr?(gr+1)+'-':'')+(nr+1):'Gemiddeld';
-  $('gtot').textContent=st?gem(Math.max(0,a-st.m),st.t,nu):S.wacht?'–':gem(Math.max(0,a-S.a0),S.tn,nu);
-  vergelijk(nu,a);if(!$('proefpaneel').hidden)toonSchuif();
+  $('gtot').textContent=st?gem(Math.max(0,pa-st.m),st.t,nu):S.sys!=='bas'&&S.ap?gem(pa,S.gn,nu):S.wacht?'–':gem(Math.max(0,a-S.a0),S.tn,nu);
+  vergelijk(nu,pa);if(!$('proefpaneel').hidden)toonSchuif();
   const oud=!S.fix||nu-S.fix.t>5000;
   $('snel').textContent=oud||watch===null?'–':nl(S.fix.v*S.k*3.6,0);
   const slecht=oud||acc===null||!!fout||acc>50;
