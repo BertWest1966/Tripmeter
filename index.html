@@ -56,6 +56,10 @@ button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:#33
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;text-align:center}
 #r-gem #ver{font-size:calc(var(--n)*1.2)}
 #r-gem #ver.km{font-size:var(--n);padding-bottom:.14em}
+#gafst:empty{display:none}
+.paar:has(#gafst:not(:empty)){grid-template-columns:auto auto auto;justify-content:space-between}
+@media(orientation:portrait){.paar:has(#gafst:not(:empty)) strong{font-size:min(4.35vw,5.2vh,26px)}.paar.lang:has(#gafst:not(:empty)) strong{font-size:min(3.6vw,5.2vh,22px)}}
+@media(orientation:landscape){.paar.lang:has(#gafst:not(:empty)) strong{font-size:min(1.85vw,18px)}}
 .afw{text-align:center}
 .afw,.paar,#klok,#gstuk{touch-action:none;cursor:pointer}
 .paar strong{font-size:max(17px,min(5vw,5.2vh));line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -211,7 +215,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
     <div class="duo"><div class="rij" id="r-snel"><span>Snelheid</span><b id="snel">–</b></div><div class="rij" id="r-gmd"><span id="glab">Gemiddeld</span><b id="gtot">–</b></div></div>
   </main>
   <section id="r-gem" aria-label="Tijdcontrole">
-    <p class="paar"><strong id="ideaal"></strong><strong id="gereden"></strong></p>
+    <p class="paar"><strong id="ideaal"></strong><strong id="gafst"></strong><strong id="gereden"></strong></p>
     <div class="afw"><span id="vlab">Verschil</span><b id="ver">–</b><div id="tbalk" hidden><i id="tvul"></i></div></div>
     <button id="gstuk" hidden></button>
     <div id="blok" hidden><div><small id="b1l"></small><b id="b1"></b></div><div><small id="b2l"></small><b><span id="b2"></span><span id="b2u"></span></b></div><div><small id="b3l"></small><b id="b3"></b></div><i id="balk"><i id="vul"></i></i></div>
@@ -352,7 +356,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='2.3 (31 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.4 (31 december 2026)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -568,7 +572,7 @@ const aftel=w=>w<3600?Math.floor(w/60)+':'+twee(w%60):Math.floor(w/3600)+'u'+twe
 let getoond=0;
 function rustig(x){if(Math.abs(x-getoond)>.8)getoond=Math.round(x);return getoond}
 function vergelijk(nu,a){
-  let bd=null;
+  let bd=null,afst=''; // afst = afstand waarover het gemiddelde berekend wordt
   let kl='',lab='Verschil',v='0:00',id='Ideaal 0:00',el=0;
   const G=S.sys==='gev',P=S.stop?.P||S.proef,W=S.stop?.w||S.w;
   const doel=G?P.st.length>0:S.stop?S.stop.doel:S.doel;
@@ -585,6 +589,7 @@ function vergelijk(nu,a){
   }else if(S.gt!==null){
     const m=S.stop?S.stop.m:a;
     const gr=G&&P.st.length?groep(P,W.length):0,van=G?begin(W,gr):{m:0,t:S.gt};
+    afst=km(Math.max(0,m-van.m))+' km';
     el=Math.max(0,Math.floor(((S.stop?S.stop.t:nu)-van.t)/1000));
     if(doel){
       const ie=G?ideaal(P,W,m,gr):m/(doel/3.6),ve=((S.stop?S.stop.t:nu)-van.t)/1000-ie;
@@ -618,9 +623,10 @@ function vergelijk(nu,a){
     if(S.gt===null)lab='Nog te rijden';
     kl=S.gt===null||S.stop?'':rest<0?'traag ver':'aftel'+(rest<300?' bijna':'');
   }else if(!doel&&S.plan===null&&su===null&&!(O.d&&S.gt!==null)){id='Ideaal –';v='–'}
-  $('ideaal').textContent=id;$('gereden').textContent=S.plan!==null||su!==null?'':'Gereden '+tijd(el);
+  $('gafst').textContent=afst;$('ideaal').textContent=id;$('gereden').textContent=S.plan!==null||su!==null?'':'Gereden '+tijd(el);
   const o=opgave(S.opg),enkelT=!o.v&&o.d,enkelA=!o.v&&!o.d&&o.km; // knop toont de opgave
   $('gdoel').firstChild.textContent=enkelT?'Tijd':enkelA?'Afstand':'Snelheid';$('gdoel').querySelector('small').textContent=enkelA?'km':'km/h';$('dv').textContent=enkelT?tijd(o.d):enkelA?getal(o.km)+' ':o.v?(S.opg?.v?getal(o.v):snelh(o.v))+' ':'';$('gdoel').querySelector('small').hidden=!!enkelT;
+  $('ideaal').parentNode.classList.toggle('lang',!!afst&&(id+afst+$('gereden').textContent).length>33);
   $('vlab').textContent=lab;$('vlab').hidden=bezig(); // teken en kleur zeggen genoeg
   $('ver').textContent=v;$('ver').classList.toggle('km',AF&&S.plan===null);
   $('tbalk').hidden=bd===null;$('tvul').style.width=Math.min(1,(bd||0)/S.balk)*50+'%';
