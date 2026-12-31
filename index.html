@@ -57,12 +57,11 @@ button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:#33
 #r-gem #ver{font-size:calc(var(--n)*1.2)}
 #r-gem #ver.km{font-size:var(--n);padding-bottom:.14em}
 #gafst:empty{display:none}
-.paar:has(#gafst:not(:empty)){grid-template-columns:auto auto auto;justify-content:space-between}
-@media(orientation:portrait){.paar:has(#gafst:not(:empty)) strong{font-size:min(4.35vw,5.2vh,26px)}.paar.lang:has(#gafst:not(:empty)) strong{font-size:min(3.6vw,5.2vh,22px)}}
-@media(orientation:landscape){.paar.lang:has(#gafst:not(:empty)) strong{font-size:min(1.85vw,18px)}}
+.paar:has(#gafst:not(:empty)){grid-template-columns:1fr 1fr 1fr}
 .afw{text-align:center}
 .afw,.paar,#klok,#gstuk{touch-action:none;cursor:pointer}
-.paar strong{font-size:max(17px,min(5vw,5.2vh));line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paar small{display:block;font-size:max(13px,min(3.6vw,2.2vh,18px));font-weight:600;line-height:1.15}.paar i{display:block;font-style:normal}
+.paar strong{font-size:max(17px,min(5.8vw,3.3vh));line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .knop{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:8px}
 #r-gem #gdoel{line-height:1.15}#r-gem #gdoel span,#r-gem #gdoel b{font-size:inherit;line-height:inherit;letter-spacing:0}#r-gem #gdoel b{display:inline;font-weight:800}#gdoel small{font-size:12px;font-weight:500}
 @media(max-width:380px){#r-gem .knop button{font-size:15px;padding:0 4px}}
@@ -102,8 +101,8 @@ footer{display:flex;align-items:center;gap:8px;padding:6px max(16px,env(safe-are
 .loopt .knop{grid-template-columns:auto auto minmax(0,2fr)}
 .een-loopt .knop{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .gev #r-gem{gap:4px}
-@media(orientation:portrait) and (max-height:700px){.gev{--n:min(19vw,9.4vh)}}
-@media(orientation:portrait) and (max-height:620px){.gev{--n:min(19vw,8.1vh)}.gev #gstuk{min-height:26px}}
+@media(orientation:portrait) and (max-height:700px){.gev{--n:min(19vw,8.9vh)}}
+@media(orientation:portrait) and (max-height:620px){.gev{--n:min(19vw,7.3vh)}.gev #gstuk{min-height:26px}}
 @media(orientation:landscape){#gstuk{font-size:clamp(12px,1.85vw,17px)}.gev #r-gem{gap:6px}#r-gem #blok b{font-size:min(3.4vw,8.2vh)}.gev #r-gem #ver{font-size:min(10.5vw,23vh)}}
 /* Dwars: alles binnen de veilige randen (camera links of rechts), GPS en knoppen naast de klok */
 @media(orientation:landscape){
@@ -115,7 +114,7 @@ footer button{pointer-events:auto}
 #gps{flex:0 1 30%;margin-right:auto}
 #keer{left:6px}.meer{right:6px}
 #r-gem{padding:4px 10px;gap:10px}
-.paar strong{font-size:min(2.25vw,21px)}
+.paar strong{font-size:min(2.7vw,6.4vh)}.paar small{font-size:max(12px,min(1.8vw,4vh))}
 #r-gem #ver{font-size:min(11vw,29vh)}.gev #r-gem #ver{font-size:min(11vw,26vh)}
 }
 .kies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
@@ -356,7 +355,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='2.4 (31 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.5 (31 december 2026)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -571,6 +570,8 @@ const aftel=w=>w<3600?Math.floor(w/60)+':'+twee(w%60):Math.floor(w/3600)+'u'+twe
 // Verschil in hele seconden, rustig: het getoonde cijfer verspringt pas als het echte verschil er meer dan 0,8 s van af ligt
 let getoond=0;
 function rustig(x){if(Math.abs(x-getoond)>.8)getoond=Math.round(x);return getoond}
+// Titel met de waarde eronder; zonder waarde blijft het leeg en valt het weg
+function kop(x,titel,w){const h=w?'<small>'+titel+' </small><i>'+w+'</i>':'';if($(x).dataset.h!==h){$(x).dataset.h=h;$(x).innerHTML=h}}
 function vergelijk(nu,a){
   let bd=null,afst=''; // afst = afstand waarover het gemiddelde berekend wordt
   let kl='',lab='Verschil',v='0:00',id='Ideaal 0:00',el=0;
@@ -619,14 +620,13 @@ function vergelijk(nu,a){
   }
   if(AF&&S.plan===null){
     const rest=O.km*1000-(S.gt===null?0:S.stop?S.stop.m:a),q=km(Math.abs(rest));
-    id='Afstand '+getal(O.km)+' km';v=(rest<0&&/[1-9]/.test(q)?'−':'')+q;
+    id='Opgave '+getal(O.km)+' km';v=(rest<0&&/[1-9]/.test(q)?'−':'')+q;
     if(S.gt===null)lab='Nog te rijden';
     kl=S.gt===null||S.stop?'':rest<0?'traag ver':'aftel'+(rest<300?' bijna':'');
   }else if(!doel&&S.plan===null&&su===null&&!(O.d&&S.gt!==null)){id='Ideaal –';v='–'}
-  $('gafst').textContent=afst;$('ideaal').textContent=id;$('gereden').textContent=S.plan!==null||su!==null?'':'Gereden '+tijd(el);
+  const sp=id.indexOf(' ');kop('ideaal',id.slice(0,sp),id.slice(sp+1));kop('gafst','Afstand',afst);kop('gereden','Gereden',S.plan!==null||su!==null?'':tijd(el));
   const o=opgave(S.opg),enkelT=!o.v&&o.d,enkelA=!o.v&&!o.d&&o.km; // knop toont de opgave
   $('gdoel').firstChild.textContent=enkelT?'Tijd':enkelA?'Afstand':'Snelheid';$('gdoel').querySelector('small').textContent=enkelA?'km':'km/h';$('dv').textContent=enkelT?tijd(o.d):enkelA?getal(o.km)+' ':o.v?(S.opg?.v?getal(o.v):snelh(o.v))+' ':'';$('gdoel').querySelector('small').hidden=!!enkelT;
-  $('ideaal').parentNode.classList.toggle('lang',!!afst&&(id+afst+$('gereden').textContent).length>33);
   $('vlab').textContent=lab;$('vlab').hidden=bezig(); // teken en kleur zeggen genoeg
   $('ver').textContent=v;$('ver').classList.toggle('km',AF&&S.plan===null);
   $('tbalk').hidden=bd===null;$('tvul').style.width=Math.min(1,(bd||0)/S.balk)*50+'%';
