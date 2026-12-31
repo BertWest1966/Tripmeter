@@ -250,8 +250,8 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
   <button class="rest" id="pdicht">Terug zonder opslaan</button>
   <button class="rest" id="pleeg">Delen wissen</button>
   <button class="rest" id="pweg">Proef verwijderen</button>
-  <p><strong>Reset:</strong> vink aan als tijd en gemiddelde aan het einde van dat deel op 0 gaan. Het volgende deel begint dan opnieuw. Zonder vinkje lopen ze door.</p>
-  <p><strong>Volgende: knop.</strong> Vul je een afstand in, dan kies je bij dat deel hoe het eindigt. Tik op de knop om te wisselen. Met de knop tik je onderweg zelf op Volgende, op het punt zelf, bijvoorbeeld aan het bord. Heb je de afstand ingevuld, dan springt het totaal bij die tik mee naar die afstand. Een kleine fout, zoals 50 m omrijden, is dan meteen weg. Is het verschil groter dan 300 m, of dan een vierde van het deel, dan blijft het totaal staan.</p>
+  <p><strong>Reset:</strong> vink aan als tijd, gemiddelde en totaal aan het einde van dat deel op 0 gaan. Het volgende deel begint dan opnieuw. Zonder vinkje lopen ze door. Het interval verandert nooit vanzelf.</p>
+  <p><strong>Volgende: knop.</strong> Vul je een afstand in, dan kies je bij dat deel hoe het eindigt. Tik op de knop om te wisselen. Met de knop tik je onderweg zelf op Volgende, op het punt zelf, bijvoorbeeld aan het bord. Heb je de afstand ingevuld, dan rekent de app vanaf die tik met die afstand, en het totaal wordt mee verbeterd. Een kleine fout, zoals 50 m omrijden, is dan meteen weg. Is het verschil groter dan 300 m, of dan een vierde van het deel, dan verbetert de app niets.</p>
   <p><strong>Volgende: auto.</strong> De app gaat zelf over op de ingevulde afstand. Tikken op Volgende kan ook dan nog. Delen zonder afstand gaan altijd met de knop. Het laatste deel loopt tot Stop.</p>
   <p><strong>Opgelegde tijd:</strong> tik op Tijd opgeven en vul minuten en seconden in. Is de afstand ook ingevuld, dan zie je overal hoeveel je voor of achter ligt, plus een klok die aftelt. Is ze niet gekend, dan zie je alleen de klok die aftelt. Met Reset bij het vorige deel begint die op de volle tijd, zonder Reset gaat je achterstand eraf en komt je voorsprong erbij.</p>
 </div></div>
@@ -352,7 +352,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='2.2 (31 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.3 (31 december 2026)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -369,10 +369,10 @@ const KEY='tripmeter';
 // off = officiële klok min klok van het toestel (ms); alle tijdstippen in S zijn die van het toestel; marge = seconden tot rood; balk = seconden waarbij een helft van de tijdbalk vol is
 // rijdt = false zolang de app denkt dat je stilstaat
 // Proefteller: loopt op de achtergrond vanaf Start, los van het op nul zetten van het totaal. Stand = (pb + dir*(odo-ps))*k + pc.
-// Daarmee rekenen gemiddelde (sinds gn), ideale tijd en delen. ap = gemiddelde volgt de proefteller (vanaf Start, tot het totaal buiten een meting op nul gaat)
+// Daarmee rekenen gemiddelde (sinds tijdstip gn en stand gm), ideale tijd en delen. ap = gemiddelde volgt de proefteller (vanaf Start, tot het totaal buiten een meting op nul gaat)
 // a0 = totaal waarop het gemiddelde begon; wacht = het gemiddelde begint pas bij het vertrek
 // proeven = alle proeven van de dag {naam, start: 'uu:mm' of '', aard, st, klaar: resultaat}; pi = gekozen proef; S.proef is altijd proeven[pi]
-let S={proeven:[],pi:0,a0:0,wacht:true,rijdt:false,off:0,marge:60,balk:120,sys:'een',proef:{aard:'start',st:[]},w:[],sp:[],odo:0,i0:0,tb:0,ts:0,dir:1,tc:0,pb:0,ps:null,pc:0,gn:null,ap:false,tn:null,vers:false,gt:null,stop:null,plan:null,doel:null,opg:null,k:1,fix:null};
+let S={proeven:[],pi:0,a0:0,wacht:true,rijdt:false,off:0,marge:60,balk:120,sys:'een',proef:{aard:'start',st:[]},w:[],sp:[],odo:0,i0:0,tb:0,ts:0,dir:1,tc:0,pb:0,ps:null,pc:0,gm:0,gn:null,ap:false,tn:null,vers:false,gt:null,stop:null,plan:null,doel:null,opg:null,k:1,fix:null};
 try{
   const o=JSON.parse(localStorage.getItem(KEY));
   if(o){
@@ -507,7 +507,7 @@ function reset(welk,t){
 }
 // Na een reset of start kan je 8 seconden terug; de knop Instellingen blijft altijd staan
 function onthoud(tekst){
-  const {i0,tb,ts,dir,tc,pb,ps,pc,gn,ap,tn,a0,wacht,vers,gt,stop,plan,pi}=S;vorige={pi,i0,tb,ts,dir,tc,pb,ps,pc,gn,ap,tn,a0,wacht,vers,gt,stop,plan,w:S.w.map(x=>({...x})),sp:[...S.sp]};
+  const {i0,tb,ts,dir,tc,pb,ps,pc,gm,gn,ap,tn,a0,wacht,vers,gt,stop,plan,pi}=S;vorige={pi,i0,tb,ts,dir,tc,pb,ps,pc,gm,gn,ap,tn,a0,wacht,vers,gt,stop,plan,w:S.w.map(x=>({...x})),sp:[...S.sp]};
   $('hertekst').textContent=tekst;herstelbaar(true);
   clearTimeout(ht);ht=setTimeout(()=>herstelbaar(false),8000);
 }
@@ -669,12 +669,17 @@ function tijdBij(o,nu){
   return nu;
 }
 // Automatisch overgaan bij een gekende afstand, enkel als dat deel zo ingesteld is; teruggedraaid als je onder dat punt terugtelt of corrigeert
+// Reset bij een deel: het totaal gaat mee op nul met tijd en gemiddelde (interval en proefteller blijven)
+const metReset=()=>S.w.length>0&&!!S.proef.st[S.w.length-1]?.eind; // begon het lopende deel met een reset?
+function totDeel(t){
+  S.tb=Math.max(0,proef(t)-begin(S.w,groep(S.proef,S.w.length)).m)/S.k;S.ts=stand(t);S.tc=0;S.vers=false;
+}
 function schakel(nu,a){
   if(S.sys!=='gev'||!bezig())return;
-  let n=0,g;
-  while(S.w.at(-1)?.auto&&a<S.w.at(-1).m-20){S.w.pop();n++}
-  while(S.proef.st[S.w.length]?.auto&&(g=grens())!==null&&a>=g){const o=stand(nu)-(a-g)/S.k;S.w.push({m:g,t:Math.max(begin(S.w,S.w.length).t,tijdBij(o,nu)),o,auto:true});n++}
-  if(n){herstelbaar(false);keep();flitsStuk()}
+  let n=0,g,nul=false;
+  while(S.w.at(-1)?.auto&&a<S.w.at(-1).m-20){nul||=metReset();S.w.pop();n++}
+  while(S.proef.st[S.w.length]?.auto&&(g=grens())!==null&&a>=g){const o=stand(nu)-(a-g)/S.k;S.w.push({m:g,t:Math.max(begin(S.w,S.w.length).t,tijdBij(o,nu)),o,auto:true});nul||=metReset();n++}
+  if(n){if(nul)totDeel(nu);herstelbaar(false);keep();flitsStuk()}
 }
 function flitsStuk(){const r=$('blok');r.classList.remove('flits');void r.offsetWidth;r.classList.add('flits')}
 // Tekst van de regel, zo nodig iets kleiner zodat hij altijd op een lijn past
@@ -736,9 +741,9 @@ $('gwissel').onclick=()=>{
   // Enkel bij een klein verschil (omgereden, meetfout); anders was de tik niet op dat punt bedoeld.
   const a=proef(t),b=begin(S.w,S.w.length).m,g=grens(),gelijk=g!==null&&g>b&&Math.abs(a-g)<=Math.min(300,(g-b)/4);
   if(gelijk)corr(t,g-a);
-  S.w.push({m:gelijk?g:Math.max(b,a),t,o:stand(t),auto:false,gelijk});
+  S.w.push({m:gelijk?g:Math.max(b,a),t,o:stand(t),auto:false,gelijk});if(metReset())totDeel(t);
   keep();toon();flitsStuk();
-  if(gelijk&&Math.abs(a-g)>=10){const x=$('r-tot');x.classList.remove('flits');void x.offsetWidth;x.classList.add('flits')} // het totaal versprong
+  if(metReset()||gelijk&&Math.abs(a-g)>=10){const x=$('r-tot');x.classList.remove('flits');void x.offsetWidth;x.classList.add('flits')} // het totaal versprong
 };
 $('gstuk').onclick=()=>S.sys!=='gev'?$('gdoel').onclick():S.stop?.P?resultaat(S.stop,S.gt,S.stop.P.naam):openLijst();
 $('gproef').onclick=()=>bezig()?openProef():openLijst();
@@ -899,7 +904,7 @@ $('schuif').onclick=e=>{
   q??=[stand(nu),nu];p??=[Math.min(o,S.sp[0]?.[0]??o),onder.t];
   const t=q[0]>p[0]?p[1]+(q[1]-p[1])*Math.min(1,(o-p[0])/(q[0]-p[0])):p[1];
   w.t=Math.min(nu,Math.max(onder.t,t));w.o=o;
-  if(w.gelijk)corr(nu,w.m-m);else w.m=m; // gelijkgezet: het punt blijft op de ingevulde afstand, het totaal schuift
+  if(w.gelijk)corr(nu,w.m-m);else{if(metReset())S.tc+=Math.max(-totaal(nu),w.m-m);w.m=m} // gelijkgezet: het punt blijft op de ingevulde afstand, het totaal schuift
   herstelbaar(false);keep();toonProef();toon();
 };
 
@@ -976,7 +981,7 @@ $('keer').onclick=()=>{
 
 // --- gemiddelde starten ---
 // t = startuur, nu = moment waarop het totaal op nul gaat (later dan t als je te laat aan de start komt)
-function startGem(t,nu=t){totNul(nu);S.pb=S.pc=0;S.ps=S.ts;S.gn=t;S.ap=true;S.tn=t;S.wacht=false;S.gt=t;S.stop=null;S.vers=nu===t;S.plan=null;S.w=[];S.sp=[];keep()}
+function startGem(t,nu=t){totNul(nu);S.pb=S.pc=0;S.ps=S.ts;S.gm=0;S.gn=t;S.ap=true;S.tn=t;S.wacht=false;S.gt=t;S.stop=null;S.vers=nu===t;S.plan=null;S.w=[];S.sp=[];keep()}
 const leeg=()=>S.sys==='gev'&&!S.proef.st.length;
 const bezig=()=>S.gt!==null&&S.stop===null&&S.plan===null;
 $('gstart').onclick=()=>{
@@ -985,6 +990,7 @@ $('gstart').onclick=()=>{
   if(bezig()){
     onthoud('Stop annuleren');S.stop={t,m:proef(t),doel:S.doel,opg:S.opg&&{...S.opg}};
     if(S.sys==='gev')Object.assign(S.stop,{P:JSON.parse(JSON.stringify(S.proef)),w:S.w.map(x=>({...x}))}),S.proef.klaar={...S.stop,gt:S.gt};
+    if(S.sys==='gev'){const b=begin(S.w,groep(S.proef,S.w.length));S.gm=b.m;S.gn=b.t} // gemiddelde loopt door vanaf de laatste reset, net als het totaal
     keep();
   }
   else{onthoud('Start annuleren');startGem(t)}
@@ -1083,7 +1089,7 @@ function toon(){
   // Gevorderd: gemiddelde over het lopende stuk; Eenvoudig: over de proefteller; Basis of nog geen meting: over het totaal
   const nr=S.w.length,gr=S.sys==='gev'&&bezig()?groep(S.proef,nr):-1,st=gr<0?null:begin(S.w,gr);
   $('glab').textContent=st?'Gemiddeld deel '+(gr<nr?(gr+1)+'-':'')+(nr+1):'Gemiddeld';
-  $('gtot').textContent=st?gem(Math.max(0,pa-st.m),st.t,nu):S.sys!=='bas'&&S.ap?gem(pa,S.gn,nu):S.wacht?'–':gem(Math.max(0,a-S.a0),S.tn,nu);
+  $('gtot').textContent=st?gem(Math.max(0,pa-st.m),st.t,nu):S.sys!=='bas'&&S.ap?gem(Math.max(0,pa-S.gm),S.gn,nu):S.wacht?'–':gem(Math.max(0,a-S.a0),S.tn,nu);
   vergelijk(nu,pa);if(!$('proefpaneel').hidden)toonSchuif();
   const oud=!S.fix||nu-S.fix.t>5000;
   $('snel').textContent=oud||watch===null?'–':nl(S.fix.v*S.k*3.6,0);
