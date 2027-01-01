@@ -22,7 +22,7 @@ button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:#33
 #klok{text-align:center;font-size:min(14vw,12vh);line-height:1.12;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;padding:2px 16px}
 #pad{flex:1;min-height:0;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));touch-action:none;cursor:pointer}
 .rij{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:6px 4px 2px}
-.rij b{margin:auto}
+.rij b{margin:auto;transform:translateY(-.08em)} /* iets hoger: de komma steekt onder de cijfers uit en mag de rand niet raken */
 .duo{display:grid;grid-template-columns:5fr 6.5fr}
 .meer{position:absolute;right:max(6px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:46px;height:52px;font:normal 36px/1 system-ui;padding:0 0 4px}
 #r-tot.achter .meer{background:#000}
@@ -196,7 +196,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 /* Basis dwars: interval groot bovenaan, totaal links onder */
 .bas #pad{grid-column:1/-1;grid-template:minmax(0,1.15fr) minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}
 .bas #r-int{grid-area:1/1/2/3}.bas #r-tot{grid-area:2/1}.bas .duo{grid-area:2/2}
-.bas #tot{font-size:min(9vw,24vh)}.bas #r-int b{font-size:min(18vw,33vh)}.bas #snel{font-size:min(11.5vw,27vh)}.bas #r-gmd b{font-size:min(5.8vw,14vh)}
+.bas #tot{font-size:min(9vw,24vh)}.bas #r-int b{font-size:min(18vw,32vh)}.bas #snel{font-size:min(11.5vw,27vh)}.bas #r-gmd b{font-size:min(5.8vw,14vh)}
 .bas #keer{width:clamp(54px,8vw,72px);font-size:15px}.bas .meer{width:48px}
 }
 .metx{position:relative}.metx input{padding-right:56px}
@@ -212,9 +212,9 @@ body:not(.bas) #pad{display:contents}
 body:not(.bas) #r-tot{grid-area:2/1}body:not(.bas) #r-int{grid-area:3/1}
 body:not(.bas) .duo{grid-area:2/2;min-height:0;grid-template-columns:5fr 7fr}body:not(.bas) #r-gem{grid-area:3/2;min-height:0}
 body:not(.bas) .rij{touch-action:none;cursor:pointer}
-body:not(.bas) #tot{font-size:min(9vw,20vh)}
+body:not(.bas) #tot{font-size:min(8.4vw,18vh)}body:not(.bas) #r-tot,body:not(.bas) .duo .rij{padding-top:4px}body:not(.bas) #r-tot span,body:not(.bas) .duo span{line-height:1.1}
 body:not(.bas) #r-int b{font-size:min(15.5vw,35vh)}body:not(.bas) #r-int b.lang{font-size:min(12.5vw,35vh)}
-body:not(.bas) .duo b{font-size:min(8.8vw,19vh)}
+body:not(.bas) .duo b{font-size:min(8.4vw,18vh)}
 /* waarden bovenaan, afwijking in het midden, knoppen onderaan tegen de rand */
 body:not(.bas) #r-gem{justify-content:flex-start;gap:3px;padding:2px 6px 3px;border-width:6px}
 body:not(.bas) #r-gem .afw{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
@@ -380,7 +380,7 @@ body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:m
 </div></div>
 <script>
 {
-const VERSIE='2.8 (1 januari 2027)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.9 (1 januari 2027)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
