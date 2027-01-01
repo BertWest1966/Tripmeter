@@ -206,23 +206,25 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 #melding{color:#ff8b8b;font-weight:600}
 /* Eenvoudig en Gevorderd dwars: links totaal en groot interval, rechts snelheid en gemiddeld boven de tijdcontrole, telkens even hoog */
 @media(orientation:landscape){
-body:not(.bas) #app{display:grid;grid-template:auto 28vh minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
-body:not(.bas) #klok{grid-area:1/1/2/3}
+body:not(.bas) #app{display:grid;grid-template:auto 27vh minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+body:not(.bas) #klok{grid-area:1/1/2/3;font-size:11vh;height:12vh;line-height:12vh}body:not(.bas) footer{height:max(48px,12vh)}
 body:not(.bas) #pad{display:contents}
 body:not(.bas) #r-tot{grid-area:2/1}body:not(.bas) #r-int{grid-area:3/1}
 body:not(.bas) .duo{grid-area:2/2;min-height:0;grid-template-columns:5fr 7fr}body:not(.bas) #r-gem{grid-area:3/2;min-height:0}
 body:not(.bas) .rij{touch-action:none;cursor:pointer}
-body:not(.bas) #tot{font-size:min(9vw,21vh)}
+body:not(.bas) #tot{font-size:min(9vw,20vh)}
 body:not(.bas) #r-int b{font-size:min(15.5vw,35vh)}body:not(.bas) #r-int b.lang{font-size:min(12.5vw,35vh)}
 body:not(.bas) .duo b{font-size:min(8.8vw,19vh)}
-/* afwijking links, daarnaast ideaal, afstand en gereden onder elkaar */
-body:not(.bas) #r-gem{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-content:center;align-items:center;gap:5px 10px;padding:2px 8px;border-width:6px}
-body:not(.bas) #r-gem>*{grid-column:1/-1}
-body:not(.bas) #r-gem .afw{grid-area:1/1}body:not(.bas) #r-gem .paar{grid-area:1/2}
-body:not(.bas) .paar{display:flex;flex-direction:column;gap:2px}
-.paar strong{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:min(2.3vw,5.2vh)}.paar small{font-size:max(11px,min(1.65vw,3.8vh))}
-body:not(.bas) #r-gem #ver{font-size:min(8vw,18vh);line-height:1}body.gev #r-gem #ver{font-size:min(7.4vw,16vh)}
-body:not(.bas) #tbalk{margin:3px 0 1px}
+/* waarden bovenaan, afwijking in het midden, knoppen onderaan tegen de rand */
+body:not(.bas) #r-gem{justify-content:flex-start;gap:3px;padding:2px 6px 3px;border-width:6px}
+body:not(.bas) #r-gem .afw{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+body:not(.bas) .paar strong{line-height:1.05}body:not(.bas) .paar small{font-size:max(11px,min(1.6vw,3.3vh));line-height:1.1}
+body:not(.bas) #r-gem #vlab{line-height:1.1}
+body:not(.bas) #r-gem #ver{font-size:min(10.5vw,23vh);line-height:.95}body.gev #r-gem #ver{font-size:min(7.4vw,16vh)}
+body:not(.bas) #tbalk{height:9px;margin:3px 0 2px;flex:none}
+body:not(.bas) #gstuk{min-height:26px;flex:none}
+body:not(.bas) #blok>div{padding:1px 2px 0}body:not(.bas) #blok small{font-size:12px}body:not(.bas) #balk{height:6px}
+body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:max(38px,9.8vh)}
 }
 /* Rechtop: interval bovenaan, totaal eronder */
 @media(orientation:portrait){#r-int{order:-1}body:not(.bas) #pad{grid-template-rows:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.8fr)}}
@@ -378,7 +380,7 @@ body:not(.bas) #tbalk{margin:3px 0 1px}
 </div></div>
 <script>
 {
-const VERSIE='2.7 (1 januari 2027)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.8 (1 januari 2027)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
