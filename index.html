@@ -193,16 +193,33 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 .bas .meer{top:auto;bottom:8px;right:10px;transform:none;height:48px;width:60px}
 }
 @media(orientation:landscape){
-.bas #pad{grid-column:1/-1;grid-template:1fr 1fr/1fr 1fr}
-.bas #r-tot{grid-column:1/-1}
-.bas #tot{font-size:min(16vw,27vh)}.bas #r-int b{font-size:min(12.5vw,29vh)}.bas #snel{font-size:min(11.5vw,27vh)}.bas #r-gmd b{font-size:min(5.8vw,14vh)}
-.bas #keer{width:96px;font-size:17px}
+/* Basis dwars: interval groot bovenaan, totaal links onder */
+.bas #pad{grid-column:1/-1;grid-template:minmax(0,1.15fr) minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}
+.bas #r-int{grid-area:1/1/2/3}.bas #r-tot{grid-area:2/1}.bas .duo{grid-area:2/2}
+.bas #tot{font-size:min(9vw,24vh)}.bas #r-int b{font-size:min(18vw,33vh)}.bas #snel{font-size:min(11.5vw,27vh)}.bas #r-gmd b{font-size:min(5.8vw,14vh)}
+.bas #keer{width:clamp(54px,8vw,72px);font-size:15px}.bas .meer{width:48px}
 }
 .metx{position:relative}.metx input{padding-right:56px}
 .twee{display:grid;grid-template-columns:1fr 1fr;gap:12px}#duit{font-weight:600;min-height:1.4em}#doelfout{color:#ff8b8b;font-weight:600}#doelfout:empty{display:none}
 #doelx{position:absolute;right:5px;top:11px;width:44px;height:44px;min-height:0;padding:0 0 3px;font-size:28px;line-height:1;background:#444}
 .vol .versie{text-align:center;font-size:15px;color:#aaa;margin:6px 0 14px}
 #melding{color:#ff8b8b;font-weight:600}
+/* Eenvoudig en Gevorderd dwars: links totaal en groot interval, rechts snelheid en gemiddeld boven de tijdcontrole */
+@media(orientation:landscape){
+body:not(.bas) #app{display:grid;grid-template:auto 13.5vh 15.5vh minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+body:not(.bas) #klok{grid-area:1/1/2/3}
+body:not(.bas) #pad{display:contents}
+body:not(.bas) #r-tot{grid-area:2/1/4/2}body:not(.bas) #r-int{grid-area:4/1}
+body:not(.bas) .duo{grid-area:2/2;min-height:0;grid-template-columns:5fr 7fr}body:not(.bas) #r-gem{grid-area:3/2/5/3;min-height:0}
+body:not(.bas) .rij{touch-action:none;cursor:pointer}
+body:not(.bas) #tot{font-size:min(9vw,21vh)}
+body:not(.bas) #r-int b{font-size:min(15.5vw,35vh)}body:not(.bas) #r-int b.lang{font-size:min(12.5vw,35vh)}
+body:not(.bas) .duo .rij{flex-direction:row;justify-content:center;gap:8px;padding:0 6px}
+body:not(.bas) .duo span{max-width:5.6em;white-space:normal;line-height:1.1;font-size:max(12px,min(1.8vw,4vh))}
+body:not(.bas) .duo b{margin:0;font-size:min(5.8vw,12.5vh)}
+body:not(.bas) #r-gem{gap:4px;padding:2px 10px;border-width:6px}
+body:not(.bas) #r-gem #ver{font-size:min(10vw,21vh);line-height:.95}body.gev #r-gem #ver{font-size:min(8.5vw,17vh)}
+}
 </style>
 </head>
 <body>
@@ -355,7 +372,7 @@ footer #inst{padding:0;width:52px;height:44px;display:grid;place-items:center;fl
 </div></div>
 <script>
 {
-const VERSIE='2.5 (31 december 2026)'; // verhogen bij elke nieuwe versie
+const VERSIE='2.6 (1 januari 2027)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
 const KEY='tripmeter';
@@ -1090,7 +1107,7 @@ function toon(){
   $('r-tot').classList.toggle('achter',S.dir<0);
   $('keer').firstElementChild.textContent=S.dir<0?'→':'←';$('keer').lastElementChild.textContent=S.dir<0?'Vooruit':'Terug';
   $('keer').setAttribute('aria-label',S.dir<0?'Totaal vooruit laten tellen':'Totaal laten terugtellen');
-  $('int').textContent=km(i);$('tot').textContent=km(a);
+  $('int').textContent=km(i);$('int').classList.toggle('lang',$('int').textContent.length>5);$('tot').textContent=km(a);
   schakel(nu,pa);
   // Gevorderd: gemiddelde over het lopende stuk; Eenvoudig: over de proefteller; Basis of nog geen meting: over het totaal
   const nr=S.w.length,gr=S.sys==='gev'&&bezig()?groep(S.proef,nr):-1,st=gr<0?null:begin(S.w,gr);
