@@ -228,6 +228,23 @@ body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:m
 }
 /* Rechtop: interval bovenaan, totaal eronder */
 @media(orientation:portrait){#r-int{order:-1}body:not(.bas) #pad{grid-template-rows:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.8fr)}}
+/* Eigen cijfertoetsen: rechtop onderaan, dwars rechts. De invulschermen staan vast bovenaan, zodat er niets verspringt. */
+.vol.inv>div{margin:0 auto}.vol.inv{padding-top:max(24px,env(safe-area-inset-top))}
+input[data-t]{-webkit-user-select:none;user-select:none;cursor:pointer;caret-color:transparent;outline:0}
+input[data-t].actief{border-color:var(--geel);box-shadow:0 0 0 2px var(--geel)}input[data-t].vers{background:#5c4d00}
+#toetsen{position:fixed;z-index:5;left:0;right:0;bottom:0;background:#222;border-top:2px solid #555;padding:8px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));touch-action:manipulation}
+#toetsen[hidden]{display:none}
+.tbalkje{display:flex;align-items:center;gap:8px;margin-bottom:8px}.tbalkje span{flex:1;font-weight:700;font-size:16px;line-height:1.15}
+.tbalkje button{min-height:44px;padding:0 16px;font-size:16px}.tbalkje [data-c=klaar]{background:var(--geel);color:#000}
+.tvak{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.tvak button{min-height:52px;font-size:26px;padding:0;background:#444}
+#toetsen button{touch-action:manipulation}#toetsen button:active{background:#888}#toetsen button:disabled{opacity:.3}
+body.toetst .vol.inv{padding-bottom:calc(270px + env(safe-area-inset-bottom))}
+@media(orientation:landscape){
+.vol.inv>div{margin:0;max-width:min(440px,calc(100vw - 330px - env(safe-area-inset-left) - env(safe-area-inset-right)))}
+#toetsen{left:auto;top:0;width:calc(290px + env(safe-area-inset-right));border-top:0;border-left:2px solid #555;padding-left:10px;display:flex;flex-direction:column}
+.tvak{flex:1}.tvak button{min-height:0}
+body.toetst .vol.inv{padding-bottom:24px}
+}
 </style>
 </head>
 <body>
@@ -264,10 +281,10 @@ body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:m
   <button class="hoofd" id="ldicht">Naar de tellers</button>
   <button class="rest" id="lweg">Nieuwe dag: alle proeven wissen</button>
 </div></div>
-<div class="vol" id="proefpaneel" hidden><div>
+<div class="vol inv" id="proefpaneel" hidden><div>
   <h1 id="ptitel">Proef</h1>
   <div id="schuif" hidden><p><strong>Te laat of te vroeg op Volgende getikt?</strong><br><span id="schuiftekst"></span></p><div class="kies"><button id="svroeg" data-d="-100">100 m vroeger</button><button id="slaat" data-d="100">100 m later</button></div></div>
-  <div class="tijd"><div><label for="pnaam">Naam</label><input id="pnaam" maxlength="20" autocomplete="off"></div><div><label for="pstart">Startuur</label><input id="pstart" type="time"></div></div>
+  <div class="tijd"><div><label for="pnaam">Naam</label><input id="pnaam" maxlength="20" autocomplete="off"></div><div><label for="pstart">Startuur</label><input id="pstart" data-t="uur" readonly inputmode="none" placeholder="uu:mm" autocomplete="off"></div></div>
   <label>Afstanden</label>
   <div class="kies" id="aard"><button data-v="start">Km vanaf de start</button><button data-v="stuk">Lengte per deel</button></div>
   <div class="stuk kop"><span></span><span>Snelheid of tijd</span><span id="kopkm"></span><span>Reset</span><span></span></div>
@@ -288,7 +305,7 @@ body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:m
   <table id="restabel"></table>
   <button class="hoofd" id="resdicht">Terug</button>
 </div></div>
-<div class="vol" id="inpaneel" hidden><div>
+<div class="vol inv" id="inpaneel" hidden><div>
   <h1>Instellingen</h1>
   <p id="overzicht"></p>
   <p id="slot">Er loopt een proef of er is een start gepland. Klok, ijking en modus zijn daarom vergrendeld.</p>
@@ -308,8 +325,8 @@ body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:m
     <p id="kstand"></p>
     <p>Geef een uur in dat de klok van de organisatie zo meteen aangeeft. Tik op de gele knop op het moment dat ze dat uur toont.</p>
     <div class="tijd">
-      <div><label for="kuur">Uur</label><input id="kuur" type="time"></div>
-      <div><label for="ksec">Seconden</label><input id="ksec" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+      <div><label for="kuur">Uur</label><input id="kuur" data-t="uur" readonly inputmode="none" placeholder="uu:mm" autocomplete="off"></div>
+      <div><label for="ksec">Seconden</label><input id="ksec" data-t="sec" readonly inputmode="none" autocomplete="off"></div>
     </div>
     <p id="kfout" role="alert"></p>
     <button class="hoofd" id="koz"></button>
@@ -328,12 +345,12 @@ body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:m
   <p class="versie"></p>
   <button class="hoofd" id="indicht">Naar vorig scherm</button>
 </div></div>
-<div class="vol" id="tijdpaneel" hidden><div>
+<div class="vol inv" id="tijdpaneel" hidden><div>
   <h1>Start op tijd</h1>
   <p>De meting begint vanzelf op dit uur, volgens de klok bovenaan het scherm. Totaal en interval springen dan op nul. Ben je te laat aan de start? Geef dan gewoon het juiste startuur in.</p>
   <div class="tijd">
-    <div><label for="uur">Uur</label><input id="uur" type="time"></div>
-    <div><label for="sec">Seconden</label><input id="sec" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+    <div><label for="uur">Uur</label><input id="uur" data-t="uur" readonly inputmode="none" placeholder="uu:mm" autocomplete="off"></div>
+    <div><label for="sec">Seconden</label><input id="sec" data-t="sec" readonly inputmode="none" autocomplete="off"></div>
   </div>
   <p id="tijdfout" role="alert"></p>
   <div id="voorbij" role="alert" hidden>
@@ -353,36 +370,89 @@ body:not(.bas) .knop{flex:none}body:not(.bas) .knop button{min-height:0;height:m
   <button id="totnul">Totaal op nul zetten</button>
   <button class="hoofd" id="totdicht">Klaar</button>
 </div></div>
-<div class="vol" id="doelpaneel" hidden><div>
+<div class="vol inv" id="doelpaneel" hidden><div>
   <h1>Opgave</h1>
   <p>Vul in wat je weet: één van de drie, of twee. Bij twee rekent de app het derde uit.</p>
   <label for="doel">Snelheid (km/h)</label>
-  <div class="metx"><input id="doel" inputmode="decimal" autocomplete="off"><button id="doelx" aria-label="Veld wissen">×</button></div>
+  <div class="metx"><input id="doel" data-t="dec" readonly inputmode="none" autocomplete="off"><button id="doelx" aria-label="Veld wissen">×</button></div>
   <label for="dkm">Afstand (km)</label>
-  <input id="dkm" inputmode="decimal" autocomplete="off">
-  <div class="twee"><div><label for="dmin">Tijd: minuten</label><input id="dmin" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="dsec">Seconden</label><input id="dsec" inputmode="numeric" maxlength="2" autocomplete="off"></div></div>
+  <input id="dkm" data-t="dec" readonly inputmode="none" autocomplete="off">
+  <div class="twee"><div><label for="dmin">Tijd: minuten</label><input id="dmin" data-t="min" readonly inputmode="none" autocomplete="off"></div><div><label for="dsec">Seconden</label><input id="dsec" data-t="sec" readonly inputmode="none" autocomplete="off"></div></div>
   <p id="duit"></p>
   <p id="doelfout" role="alert"></p>
   <button class="hoofd" id="doelok">Instellen</button>
   <button class="rest" id="doeldicht">Terug</button>
   <button class="rest" id="doelweg">Alles wissen</button>
 </div></div>
-<div class="vol" id="paneel" hidden><div>
+<div class="vol inv" id="paneel" hidden><div>
   <h1>IJken</h1>
   <p>1. Zet het totaal op nul bij het begin van een afstand die je precies kent.<br>2. Rij die afstand en stop aan het einde.<br>3. Vul hier de echte afstand in.</p>
   <p>De app heeft gemeten: <strong id="gemeten"></strong><br>Huidige factor: <strong id="factor"></strong></p>
   <label for="echt">Echte afstand (km)</label>
-  <input id="echt" inputmode="decimal" autocomplete="off">
+  <input id="echt" data-t="dec" readonly inputmode="none" autocomplete="off">
   <p id="ijkfout" role="status"></p>
   <button class="hoofd" id="pas">Factor aanpassen</button>
   <button class="rest" id="een">Factor terug naar 1,0000</button>
   <button class="rest" id="dicht">Terug</button>
 </div></div>
+<div id="toetsen" role="group" aria-label="Cijfertoetsen" hidden><div class="tbalkje"><span id="tveld"></span><button data-c="verder">Verder</button><button data-c="klaar">Klaar</button></div><div class="tvak"><button data-c="1">1</button><button data-c="2">2</button><button data-c="3">3</button><button data-c="wis" aria-label="Wissen">⌫</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="," aria-label="Komma">,</button><button data-c="7">7</button><button data-c="8">8</button><button data-c="9">9</button><button data-c="0">0</button></div></div>
 <script>
 {
-const VERSIE='2.9 (1 januari 2027)'; // verhogen bij elke nieuwe versie
+const VERSIE='3.0 (2 januari 2027)'; // verhogen bij elke nieuwe versie
 const $=i=>document.getElementById(i);
 for(const p of document.querySelectorAll('.versie'))p.textContent='Versie '+VERSIE;
+// Eigen cijfertoetsen: het toetsenbord van de iPhone schuift anders het hele scherm omhoog.
+// veld = invulvak dat actief is; vers = de eerste toets vervangt wat er stond
+let veld=null,vers=false;
+const uurVan=id=>{const m=/^(\d{1,2})(?::(\d{0,2}))?$/.exec($(id).value);return m?m[1].padStart(2,'0')+':'+(m[2]||'').padEnd(2,'0'):''}; // 'uu:mm' of ''
+function verlaat(){if(!veld)return;if(veld.dataset.t==='uur'&&veld.isConnected&&veld.value)veld.value=uurVan(veld.id);veld.classList.remove('actief','vers');veld=null}
+function toetsOpen(x){
+  if(veld===x)return;
+  if(document.activeElement!==x)document.activeElement?.blur(); // gewoon toetsenbord van de naam weg
+  verlaat();veld=x;vers=!!x.value;x.classList.add('actief');x.classList.toggle('vers',vers);
+  $('tveld').textContent=x.getAttribute('aria-label')||x.labels[0]?.textContent||'';
+  $('toetsen').querySelector('[data-c=","]').disabled=x.dataset.t!=='dec';
+  $('toetsen').hidden=false;document.body.classList.add('toetst');
+  // enkel schuiven als het vak achter de toetsen of buiten beeld zit
+  const p=x.closest('.vol'),t=$('toetsen').getBoundingClientRect(),v=x.getBoundingClientRect(),onder=(t.top>innerHeight*.3?t.top:innerHeight)-12;
+  if(v.bottom>onder)p.scrollTop+=v.bottom-onder+90;else if(v.top<30)p.scrollTop-=60-v.top;
+}
+function toetsDicht(){const x=veld;verlaat();x?.blur();$('toetsen').hidden=true;document.body.classList.remove('toetst')}
+function toets(c){
+  if(!veld)return;
+  if(c==='klaar')return toetsDicht();
+  if(c==='verder'){
+    const l=[...veld.closest('.vol').querySelectorAll('input[data-t]:not(:disabled)')].filter(x=>x.offsetParent),n=l[l.indexOf(veld)+1];
+    return n?toetsOpen(n):toetsDicht();
+  }
+  const t=veld.dataset.t;let v=vers?'':veld.value;
+  if(t==='uur'){
+    v=v.replace(':','');
+    if(c==='wis')v=v.slice(0,-1);
+    else if(v.length<4&&c!==','){
+      if(!v&&c>'2')v='0'+c; // 9 wordt 09
+      else if(!(v==='2'&&c>'3')&&!(v.length===2&&c>'5'))v+=c;
+    }
+    if(v.length>1)v=v.slice(0,2)+':'+v.slice(2);
+  }else if(c==='wis')v=v.slice(0,-1);
+  else if(c===','){if(t==='dec'&&!v.includes(','))v=(v||'0')+','}
+  else if(t==='dec'){if(v.length<7&&!/,\d{3}$/.test(v))v=v==='0'?c:v+c}
+  else if(t==='sec'){if(v.length<2&&+(v+c)<60)v+=c}
+  else if(v.length<3)v+=c;
+  veld.value=v;vers=false;veld.classList.remove('vers');
+  veld.dispatchEvent(new Event('input',{bubbles:true}));
+}
+$('toetsen').onclick=e=>{const b=e.target.closest('button');if(b)toets(b.dataset.c)};
+// Eerst sluiten, dan pas de actie van de knop; een tik in een ander vak verhuist de toetsen
+addEventListener('click',e=>{if(veld&&!e.target.closest('#toetsen')&&!e.target.matches('input[data-t]'))toetsDicht()},true);
+addEventListener('click',e=>{if(e.target.matches('input[data-t]:not(:disabled)'))toetsOpen(e.target)});
+addEventListener('mousedown',e=>{if(e.target.matches('input[data-t]'))e.preventDefault()}); // pas openen bij het loslaten, anders verschuift het vak onder de vinger
+addEventListener('focusin',e=>{if(e.target.matches('input[data-t]'))toetsOpen(e.target);else if(veld&&e.target.matches('input'))toetsDicht()});
+addEventListener('keydown',e=>{ // los toetsenbord
+  if(!veld)return;
+  const c=/^\d$/.test(e.key)?e.key:{',':',','.':',',Backspace:'wis',Enter:'verder',Escape:'klaar'}[e.key];
+  if(c&&!(e.key==='Enter'&&e.target.closest?.('#toetsen'))){e.preventDefault();toets(c)}
+});
 const KEY='tripmeter';
 // odo = ruwe meters sinds begin; i0 = stand bij intervalreset
 // Totaal = (tb + dir x (odo - ts)) x ijkfactor + tc
@@ -880,8 +950,8 @@ function toonProef(){
   const loopt=klad(),nu=loopt?S.w.length:-1,l=D.st.length;
   for(const b of $('aard').children){b.setAttribute('aria-pressed',b.dataset.v===D.aard);b.disabled=loopt}
   $('kopkm').textContent=D.aard==='start'?'Tot km':'Lengte km';
-  const inp=(id,i,k,wat,extra='')=>`<input id="${id}${i}" data-i="${i}" data-k="${k}" autocomplete="off" aria-label="${wat} deel ${i+1}"${extra}${i<nu?' disabled':''}>`,cijf=' inputmode="numeric" maxlength="3"';
-  $('stukken').innerHTML=D.st.map((x,i)=>`<div class="stuk${i===nu?' nu':''}"><span>${i+1}</span>${x.opt?`<div class="duur">${inp('pm',i,'min','Minuten',cijf+' placeholder="min"')}${inp('ps',i,'sec','Seconden',cijf+' placeholder="sec"')}</div>`:inp('pv',i,'v','Snelheid',' inputmode="decimal" placeholder="km/h"')}${inp('pk',i,'km','Afstand',` inputmode="decimal" placeholder="${i===l-1?'tot Stop':'Volgende'}"`)}${i<l-1?`<input type="checkbox" id="pn${i}" data-i="${i}" aria-label="Na deel ${i+1} opnieuw op 0"${x.eind?' checked':''}${i<nu?' disabled':''}>`:'<span class="geen">–</span>'}<button class="x" data-x="${i}" aria-label="Deel ${i+1} verwijderen"${i<=nu||l<2?' disabled':''}>×</button><div class="extra"><button data-o="${i}"${i<nu?' disabled':''}>${x.opt?'Snelheid opgeven':'Tijd opgeven'}</button><span id="pc${i}"></span><button class="over" id="pa${i}" data-a="${i}"${i<nu?' disabled':''}></button></div></div>`).join('');
+  const inp=(id,i,k,wat,extra='')=>`<input id="${id}${i}" data-i="${i}" data-k="${k}" autocomplete="off" aria-label="${wat} deel ${i+1}"${extra}${i<nu?' disabled':''}>`,vt=t=>` data-t="${t}" readonly inputmode="none"`;
+  $('stukken').innerHTML=D.st.map((x,i)=>`<div class="stuk${i===nu?' nu':''}"><span>${i+1}</span>${x.opt?`<div class="duur">${inp('pm',i,'min','Minuten',vt('min')+' placeholder="min"')}${inp('ps',i,'sec','Seconden',vt('sec')+' placeholder="sec"')}</div>`:inp('pv',i,'v','Snelheid',vt('dec')+' placeholder="km/h"')}${inp('pk',i,'km','Afstand',vt('dec')+` placeholder="${i===l-1?'tot Stop':'Volgende'}"`)}${i<l-1?`<input type="checkbox" id="pn${i}" data-i="${i}" aria-label="Na deel ${i+1} opnieuw op 0"${x.eind?' checked':''}${i<nu?' disabled':''}>`:'<span class="geen">–</span>'}<button class="x" data-x="${i}" aria-label="Deel ${i+1} verwijderen"${i<=nu||l<2?' disabled':''}>×</button><div class="extra"><button data-o="${i}"${i<nu?' disabled':''}>${x.opt?'Snelheid opgeven':'Tijd opgeven'}</button><span id="pc${i}"></span><button class="over" id="pa${i}" data-a="${i}"${i<nu?' disabled':''}></button></div></div>`).join('');
   D.st.forEach((x,i)=>{for(const [id,k] of x.opt?[['pm','min'],['ps','sec'],['pk','km']]:[['pv','v'],['pk','km']])$(id+i).value=x[k]});
   toonExtra();
   $('pleeg').hidden=loopt;
@@ -923,7 +993,7 @@ $('pok').onclick=()=>{
   }
   if(!st.length)return mis('Vul minstens één snelheid in.');
   const oud=S.proeven[ED];
-  S.proeven[ED]={naam:$('pnaam').value.trim()||'Proef '+(ED+1),start:$('pstart').value,aard:D.aard,st,...(oud?.klaar?{klaar:oud.klaar}:{})};
+  S.proeven[ED]={naam:$('pnaam').value.trim()||'Proef '+(ED+1),start:uurVan('pstart'),aard:D.aard,st,...(oud?.klaar?{klaar:oud.klaar}:{})};
   kies(S.pi);keep();sluitProef();toon();
 };
 // Laatste wisselpunt verschuiven; het tijdstip komt uit het gereden spoor
@@ -972,7 +1042,7 @@ function toonInst(){
   for(const b of $('balk2').children)b.setAttribute('aria-pressed',+b.dataset.m===S.balk);
   toonSys();kozTekst();
 }
-const kozUur=()=>{const z=$('ksec').value.trim()||'0';return $('kuur').value&&/^\d{1,2}$/.test(z)&&+z<60?$('kuur').value+':'+twee(+z):null};
+const kozUur=()=>{const z=$('ksec').value.trim()||'0';return uurVan('kuur')&&/^\d{1,2}$/.test(z)&&+z<60?uurVan('kuur')+':'+twee(+z):null};
 function kozTekst(){const u=kozUur();$('koz').textContent=u?'Tik zodra de officiële klok '+u+' toont':'Vul eerst een uur in'}
 $('kuur').oninput=$('ksec').oninput=()=>{$('kfout').textContent='';kozTekst()};
 $('inst').onclick=()=>{
@@ -1043,8 +1113,8 @@ $('gtijd').onclick=()=>{
 $('tijddicht').onclick=()=>$('tijdpaneel').hidden=true;
 $('planweg').onclick=()=>{S.plan=null;keep();$('tijdpaneel').hidden=true};
 $('plan').onclick=()=>{
-  const [h,m]=$('uur').value.split(':').map(Number),z=$('sec').value.trim()||'0',nu=Date.now()+S.off;
-  if(!$('uur').value||!/^\d{1,2}$/.test(z)||+z>59)return $('tijdfout').textContent='Vul een geldig uur in, met seconden van 0 tot 59.';
+  const [h,m]=uurVan('uur').split(':').map(Number),z=$('sec').value.trim()||'0',nu=Date.now()+S.off;
+  if(!uurVan('uur')||!/^\d{1,2}$/.test(z)||+z>59)return $('tijdfout').textContent='Vul een geldig uur in, met seconden van 0 tot 59.';
   const u=new Date(nu);u.setHours(h,m,+z,0);
   // Kort na middernacht ingesteld voor middernacht: volgende dag
   if(nu-u>432e5)u.setDate(u.getDate()+1);
